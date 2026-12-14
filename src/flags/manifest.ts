@@ -1,6 +1,6 @@
-import manifest from "../../../../feature-flags.json";
+import manifest from "../../feature-flags.json";
 
-// Build-time view of tech/feature-flags.json for the read-only admin flags page (TE-11, Task 21).
+// Build-time view of feature-flags.json for the read-only admin flags page (TE-11, Task 21).
 // There is no database flag table and no toggle: changing a flag is a manifest edit plus a store build.
 export type FeatureFlag = {
   key: string;
