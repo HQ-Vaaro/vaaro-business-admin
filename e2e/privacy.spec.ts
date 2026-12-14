@@ -35,6 +35,7 @@ async function seedRequest(kind: "access" | "erasure", hoursAgo = 3) {
     user_id: id, kind, details: "Please help", created_at: new Date(Date.now() - hoursAgo * 3_600_000).toISOString(),
   }).select("id").single();
   if (r.error) throw r.error;
+  cleanups.push(async () => { await db.from("dpdp_requests").delete().eq("id", r.data.id); }); // the list is oldest-first and paged, so leftovers hide new rows
   return { id, requestId: r.data.id, email, password, short: `Pq${tag} T.` };
 }
 

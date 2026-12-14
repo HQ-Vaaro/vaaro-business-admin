@@ -42,6 +42,22 @@ export function localEnv(): Env {
   return cached;
 }
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- the harness client is untyped
+type Admin = ReturnType<typeof createClient<any>>;
+/** Deletes a test user. Test rows that reference the profile with no cascade are removed first; the database keeps its last super admin
+ *  (rule: AUTH-09), so that one user is left behind on purpose and is tolerated: the limit is two and every spec needs at most one more. */
+export async function purgeUser(admin: Admin, id: string): Promise<void> {
+  // the database refuses to null an erasure approver, so the test request it approved goes with it
+  await admin.from("dpdp_requests").delete().eq("erasure_approved_by", id);
+  await admin.from("walk_ins").delete().eq("created_by", id);
+  const { error } = await admin.auth.admin.deleteUser(id);
+  if (error && !(await isLastSuper(admin, id))) throw error;
+}
+async function isLastSuper(admin: Admin, id: string): Promise<boolean> {
+  const { data } = await admin.from("profiles").select("id").eq("admin_role", "super_admin");
+  return data?.length === 1 && data[0]!.id === id;
+}
+
 export type Seed = {
   role: "super_admin" | "ops" | "support" | "finance" | null;
   provider?: "google" | "phone"; // default google
@@ -89,5 +105,5 @@ export async function signInAs(context: BrowserContext, seed: Seed, baseURL = "h
     }
   }
   await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: baseURL })));
-  return { email, secret, userId: id, cleanup: () => admin.auth.admin.deleteUser(id) };
+  return { email, secret, userId: id, cleanup: () => purgeUser(admin, id) };
 }

@@ -1,4 +1,13 @@
 import { defineConfig } from "@playwright/test";
+import { localEnv } from "./e2e/support/harness";
+
+// Specs read E2E_SUPABASE_* directly; fill them from the local stack so every helper sees the same keys (workers inherit this).
+if (process.env.E2E_STACK) {
+  const l = localEnv();
+  process.env.E2E_SUPABASE_URL ??= l.url;
+  process.env.E2E_SUPABASE_ANON_KEY ??= l.anon;
+  process.env.E2E_SUPABASE_SERVICE_KEY ??= l.service;
+}
 
 const url = "http://localhost:3200";
 const env = {
