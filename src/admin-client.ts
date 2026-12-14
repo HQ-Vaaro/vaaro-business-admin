@@ -29,6 +29,7 @@ export function toAdminError(e: unknown): AdminError {
   const { code, message = "" } = (e ?? {}) as { code?: string; message?: string };
   if (code === "42501") return new AdminError(/^(needs_stepup|step-up required)$/.test(message) ? "needs_stepup" : "not_allowed");
   if (code === "P0001") return new AdminError(message === "salon is not waiting for review" ? "already_reviewed" : "conflict");
+  if (code === "40001") return new AdminError("conflict"); // settings: changed by someone else (migration …60)
   if (code === "VR429") return new AdminError("rate_limited");
   if (code === "VR410") return new AdminError("proof_removed");
   if (code === "P0002") return new AdminError("not_found");
@@ -242,4 +243,32 @@ export async function dpdpExport(c: AdminClient, requestId: string, reason: stri
   } finally {
     clearTimeout(timer);
   }
+
+// ---------- settings editor (migration …60) ----------
+export type SettingRow = Ret<"admin_settings_list">[number];
+export type SettingHistoryRow = Ret<"admin_setting_history">[number];
+export type SettingValue = number | boolean | string;
+/** A role that may not edit a key gets a normal result (so the refused attempt stays in the audit log), not an exception. */
+export type SettingOutcome = { ok: true; version: number } | { ok: false; error: "not_allowed" };
+
+function settingOutcome(d: unknown): SettingOutcome {
+  const r = (d ?? {}) as { ok?: boolean; version?: number; error?: string };
+  if (r.ok === true && typeof r.version === "number") return { ok: true, version: r.version };
+  if (r.ok === false && r.error === "not_allowed") return { ok: false, error: "not_allowed" };
+  throw new AdminError("unknown");
+}
+
+export async function settingsList(c: AdminClient): Promise<SettingRow[]> {
+  return (await call(c.rpc("admin_settings_list"))) ?? [];
+}
+/** Newest first; keyset: pass the last row's id as `after`. */
+export async function settingHistory(c: AdminClient, key: string, o: { after?: number | null; limit?: number } = {}): Promise<SettingHistoryRow[]> {
+  return (await call(c.rpc("admin_setting_history", { p_key: key, p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+/** `expectedUpdatedAt` is the row's `updated_at` as the page last saw it; a mismatch throws `conflict` (changed by someone else). */
+export async function setSetting(c: AdminClient, key: string, value: SettingValue, reason: string, expectedUpdatedAt?: string | null): Promise<SettingOutcome> {
+  return settingOutcome(await call(c.rpc("admin_set_setting", { p_key: key, p_value: value, p_reason: reason, p_expected_updated_at: opt(expectedUpdatedAt) })));
+}
+export async function rollbackSetting(c: AdminClient, historyId: number, reason: string): Promise<SettingOutcome> {
+  return settingOutcome(await call(c.rpc("admin_rollback_setting", { p_history_id: historyId, p_reason: reason })));
 }
