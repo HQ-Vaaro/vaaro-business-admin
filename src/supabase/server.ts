@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import type { Database } from "@vaaro/api";
+import type { Database } from "../db/database.types";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, timedFetch } from "./config";
 
 /** Server components and route handlers: acts as the signed-in admin through the cookie session. */

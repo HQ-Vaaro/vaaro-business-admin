@@ -1,7 +1,7 @@
 // Typed wrappers around every admin RPC and the proof-link Edge Function. Screens import only from here.
 // The server decides who the caller is and what role they hold: no wrapper sends a source, role or actor field.
 import type { SupabaseClient } from "@supabase/supabase-js";
-import type { Database } from "@vaaro/api";
+import type { Database } from "./db/database.types";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, TIMEOUT_MS } from "./supabase/config";
 
 /** Any client the app already builds (browser, server, test fake) works: only `rpc` and `auth` are used. */

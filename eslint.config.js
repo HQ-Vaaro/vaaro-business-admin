@@ -1,1 +1,8 @@
-export { default } from "@vaaro/config/eslint";
+import js from "@eslint/js";
+import tseslint from "typescript-eslint";
+
+export default tseslint.config(
+  { ignores: ["**/.next/**", "**/coverage/**", "test-results/**", "playwright-report/**"] },
+  js.configs.recommended,
+  ...tseslint.configs.recommended,
+);

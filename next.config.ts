@@ -18,7 +18,6 @@ const csp = [
 
 const config: NextConfig = {
   images: { unoptimized: true }, // no image optimisation service
-  transpilePackages: ["@vaaro/i18n", "@vaaro/api"],
   poweredByHeader: false,
   // Security headers (security §1.5, §2.6) on every page and route; static assets keep their own caching.
   async headers() {

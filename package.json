@@ -1,5 +1,5 @@
 {
-  "name": "@vaaro/web-admin",
+  "name": "vaaro-business-admin",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,24 +9,33 @@
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
     "e2e": "playwright test",
-    "test": "vitest run"
+    "test": "vitest run",
+    "prepare": "git config core.hooksPath .githooks",
+    "flags": "node scripts/flags-manifest.mjs",
+    "contract": "node scripts/check-contract.mjs",
+    "sync-types": "sh scripts/sync-types.sh"
   },
   "dependencies": {
     "@supabase/ssr": "0.12.7",
     "@supabase/supabase-js": "^2.120.0",
-    "@vaaro/api": "workspace:*",
-    "@vaaro/i18n": "workspace:*",
     "next": "16.5.1",
     "react": "19.3.0",
     "react-dom": "19.3.0"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
+    "@eslint/js": "^10.0.1",
     "@playwright/test": "1.66.0",
     "@types/node": "24.19.5",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
-    "@vaaro/config": "workspace:*",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.0",
+    "typescript-eslint": "^8.75.0",
     "vitest": "^5.1.2"
+  },
+  "packageManager": "pnpm@12.15.0",
+  "engines": {
+    "node": ">=24"
   }
 }

@@ -27,14 +27,14 @@ export function totp(secret: string, nowMs = Date.now()): string {
 
 type Env = { url: string; anon: string; service: string };
 let cached: Env | undefined;
-/** Local keys come from `supabase status` at run time (or E2E_* variables); nothing is committed. */
+/** Local keys come from `supabase status` at run time (or E2E_* variables); the database stack is the one in the main repo (VAARO_BACKEND_DIR, default ../vaaro/tech/backend); nothing is committed. */
 export function localEnv(): Env {
   if (cached) return cached;
   const e = process.env;
   if (e.E2E_SUPABASE_URL && e.E2E_SUPABASE_ANON_KEY && e.E2E_SUPABASE_SERVICE_KEY) {
     cached = { url: e.E2E_SUPABASE_URL, anon: e.E2E_SUPABASE_ANON_KEY, service: e.E2E_SUPABASE_SERVICE_KEY };
   } else {
-    const out = execFileSync("pnpm", ["dlx", "supabase", "status", "-o", "env", "--workdir", new URL("../../../../backend", import.meta.url).pathname], { encoding: "utf8" });
+    const out = execFileSync("pnpm", ["dlx", "supabase", "status", "-o", "env", "--workdir", process.env.VAARO_BACKEND_DIR ?? new URL("../../../vaaro/tech/backend", import.meta.url).pathname], { encoding: "utf8" });
     const v = (k: string) => out.match(new RegExp(`^${k}="?([^"\\n]+)"?`, "m"))?.[1] ?? "";
     cached = { url: v("API_URL"), anon: v("ANON_KEY"), service: v("SERVICE_ROLE_KEY") };
   }

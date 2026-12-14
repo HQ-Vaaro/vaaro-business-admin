@@ -1,0 +1,29 @@
+#!/bin/sh
+# Local stand-in for GitHub branch protection (rule: TE-04): nothing reaches GitHub unless it passes
+# the secret scan and the fast CI gates. Enabled by `pnpm install` (core.hooksPath).
+# Browser tests still run in CI on the pull request.
+# Emergency bypass only: git push --no-verify
+set -e
+zero=0000000000000000000000000000000000000000
+root=$(git rev-parse --show-toplevel)
+command -v gitleaks >/dev/null || { echo "pre-push: gitleaks missing (brew install gitleaks)" >&2; exit 1; }
+
+pushing=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [ "$local_sha" = "$zero" ] && continue # deleting a branch
+  if [ "$remote_ref" = refs/heads/main ]; then
+    echo "pre-push: never push to main; merge a pull request whose checks all passed." >&2
+    exit 1
+  fi
+  # New branch: scan only commits GitHub doesn't have yet.
+  if [ "$remote_sha" = "$zero" ]; then range="$local_sha --not --remotes"; else range="$remote_sha..$local_sha"; fi
+  gitleaks git --no-banner --redact --log-opts="$range" "$root" ||
+    { echo "pre-push: possible secret in the commits above; push blocked." >&2; exit 1; }
+  pushing=1
+done
+[ "$pushing" = 1 ] || exit 0
+
+cd "$root"
+echo "pre-push: lint, types, unit tests, flags and database contract..."
+pnpm -s lint && pnpm -s typecheck && pnpm -s test && pnpm -s flags && pnpm -s contract ||
+  { echo "pre-push: checks failed; push blocked." >&2; exit 1; }

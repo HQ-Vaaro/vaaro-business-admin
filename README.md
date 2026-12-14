@@ -1,0 +1,35 @@
+# vaaro-business-admin
+
+The Vaaro Admin panel: approval queue, search, audit log, privacy requests, settings, templates, cities and the feature-flag list. A Next.js app that talks to the same Supabase project as the customer and partner apps. Sign-in is Google Workspace plus an authenticator code, invite-only.
+
+Owned by Encircle Technologies for Vaaro. Rule TE-18 (in the main repository's rule book) sets this repository up on its own.
+
+## Run it
+
+```bash
+pnpm install
+cp .env.example .env.local   # fill in the three public values; never a service key (SEC-12)
+pnpm dev                     # http://localhost:3200
+```
+
+Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm flags`, `pnpm contract`, `pnpm build`. Browser tests: see [docs/CONTRACT.md](docs/CONTRACT.md).
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `app/` | Pages (Next.js app router), one folder per screen |
+| `src/admin-client.ts` | Typed wrappers for every database call; the only place that calls `rpc` |
+| `src/<screen>/`, `src/strings/` | Screen logic and English text |
+| `src/db/database.types.ts`, `db-contract.json` | Pinned database types and the version they came from |
+| `e2e/` | Playwright browser tests |
+| `docs/` | Setup guide, runbook, database contract |
+| `releases/` | Release notes and security check results |
+
+## Deploying on Vercel
+
+Import this repository, Framework Next.js, Root Directory empty, branch `main` for production. Set the three environment variables separately for Preview (staging Supabase) and Production. Step by step: [docs/admin-setup.md](docs/admin-setup.md) section 10.
+
+## Working rules
+
+Branch from `main` (`feat/…`, `fix/…`), open a pull request, keep `main` deployable. The local `pre-push` hook (enabled by `pnpm install`) scans for secrets and runs the fast checks, and refuses pushes to `main`. See `CLAUDE.md`.
