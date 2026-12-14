@@ -78,7 +78,7 @@ test("DA-03: reveal needs a 10-character reason, shows the number and the time, 
   await page.getByRole("button", { name: "Reveal phone" }).click();
   await page.getByLabel(/Reason \(10/).fill("too short");
   await page.getByRole("button", { name: "Reveal", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("at least 10");
+  await expect(page.locator("p[role=alert]")).toContainText("at least 10");
   await page.getByLabel(/Reason \(10/).fill("customer called about a refund");
   await page.getByRole("button", { name: "Reveal", exact: true }).click();
   await expect(page.getByText(c.phone)).toBeVisible();
@@ -100,7 +100,7 @@ test("DA-03: the daily limit message shows when the server refuses (limit lowere
   await page.getByRole("button", { name: "Reveal phone" }).click();
   await page.getByLabel(/Reason \(10/).fill("customer called about a refund");
   await page.getByRole("button", { name: "Reveal", exact: true }).click();
-  await expect(page.getByRole("alert")).toContainText("limit");
+  await expect(page.locator("p[role=alert]")).toContainText("limit");
   await expect(page.getByText(c.phone)).toHaveCount(0);
 });
 

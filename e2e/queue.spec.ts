@@ -38,7 +38,7 @@ test("ADM-01: oldest first, Overdue has text, owner phone and Call link, axe cle
   await expectNoSeriousA11y(page);
   await page.getByRole("link", { name: `Q${tag} oldest` }).click();
   await expect(page.getByRole("heading", { name: `Q${tag} oldest` })).toBeVisible();
-  await expect(page.getByText(b.ownerPhone)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Owner" }).getByText(b.ownerPhone)).toBeVisible();
   await expect(page.getByRole("link", { name: /^Call/ })).toHaveAttribute("href", `tel:${b.ownerPhone}`);
   await expectNoSeriousA11y(page);
   expect([a, c].length).toBe(2);
@@ -47,6 +47,14 @@ test("ADM-01: oldest first, Overdue has text, owner phone and Call link, axe cle
 test("ADM-14: Show proof issues one link (300 s), shows the image, one audit row per open", async ({ page, context }) => {
   const s = await salon({ name: `P${uniq()}` });
   await as(context, "ops");
+  // The local edge runtime signs with its internal host (http://kong:8000); the browser (and the CSP) only know the public API URL.
+  // Only the host of the signed link is rewritten; the Edge Function itself still runs for real.
+  await page.route("**/functions/v1/admin-proof-link", async (route) => {
+    const res = await route.fetch();
+    const j = await res.json().catch(() => null);
+    if (j?.url) j.url = j.url.replace("http://kong:8000", process.env.E2E_SUPABASE_URL ?? "http://127.0.0.1:54321");
+    await route.fulfill({ response: res, json: j ?? undefined, body: j ? undefined : await res.body() });
+  });
   await page.goto(`/salons/${s.id}`);
   await expect(page.locator("img.proof-file")).toHaveCount(0); // nothing is requested before the click
   const resp = page.waitForResponse((r) => r.url().includes("/functions/v1/admin-proof-link"));
@@ -84,7 +92,7 @@ test("ONB-11: reject needs a reason in the UI; with a reason the outbox needs_fi
   await page.goto(`/salons/${s.id}`);
   await page.getByRole("button", { name: "Reject" }).click();
   await page.getByRole("button", { name: "Reject application" }).click();
-  await expect(page.getByRole("alert")).toContainText("A reason is required");
+  await expect(page.locator("p[role=alert]")).toContainText("A reason is required");
   expect((await service().db.from("salons").select("status").eq("id", s.id).single()).data?.status).toBe("pending");
   await page.getByRole("button", { name: /shop-front photo is not clear/ }).click(); // a chip only fills the box
   await page.getByLabel("Reason").fill("Front photo is blurry, please upload again");
@@ -103,7 +111,7 @@ test("a second action on a decided application says so and reloads", async ({ pa
   await approveFlow(page);
   await expect(page.getByRole("status")).toContainText("Approved");
   await approveFlow(other);
-  await expect(other.getByRole("alert")).toContainText("This application was already reviewed");
+  await expect(other.locator("p[role=alert]")).toContainText("This application was already reviewed");
   await expect(other.getByRole("button", { name: "Approve" })).toHaveCount(0); // reloaded: no longer pending
 });
 

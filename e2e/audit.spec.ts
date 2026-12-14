@@ -113,11 +113,12 @@ test("date range is in IST", async ({ page, context }) => {
 
 test("quick filter 'Phone reveals this week' shows a reveal with its reason; axe clean at 1366x768", async ({ page, context }) => {
   const s = await as(context, { role: "super_admin", aal: "aal2" });
-  await seed([{ actor_id: s.userId, action: "phone_revealed", target_table: "profiles", target_id: randomUUID(), reason: "customer asked us to call" }]);
+  const reason = `asked us to call ${randomUUID()}`; // unique: the log is append-only, so earlier runs leave identical rows
+  await seed([{ actor_id: s.userId, action: "phone_revealed", target_table: "profiles", target_id: randomUUID(), reason }]);
   await page.goto("/audit");
   await expectNoSeriousA11y(page);
   await page.getByRole("link", { name: "Phone reveals this week" }).click();
   await expect(page).toHaveURL(/action=phone_revealed/);
-  await expect(page.getByText("customer asked us to call")).toBeVisible();
+  await expect(page.getByText(reason)).toBeVisible();
   await expectNoSeriousA11y(page);
 });
