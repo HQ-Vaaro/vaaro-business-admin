@@ -23,6 +23,10 @@ describe("nav (a link is never the control; the database still refuses)", () => 
     expect(byOrder(["Approval queue", "Salons", "Customers", "Privacy requests", "Bookings", "Ratings", "Audit log"])(["shadow_fee_analytics"])).toEqual([]);
     expect(labels(["shadow_fee_analytics"])).toEqual(expect.arrayContaining(READ));
   });
+  it("TE-19: Admins is in the nav for admin_manage (super admin) only", () => {
+    expect(labels(["admin_manage"])).toContain("Admins");
+    for (const caps of [OPS, SUPPORT, ["shadow_fee_analytics"]]) expect(labels(caps)).not.toContain("Admins");
+  });
   it("super admin sees all", () => {
     expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(expect.arrayContaining(["Approval queue", "Salons", "Customers", "Privacy requests", "Bookings", "Ratings", "Audit log", ...READ]));
   });

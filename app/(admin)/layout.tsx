@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { requireAdmin } from "../../src/auth/session";
 import { minutesLeft } from "../../src/auth/gate";
 import { visibleNav } from "../../src/nav";
@@ -16,6 +17,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
         <p>
           {me.name ?? "Admin"} · {shell.roles[me.role] ?? me.role} · {mins === null ? shell.bar.mfaStale : shell.bar.mfaFresh(mins)}
         </p>
+        <Link href="/change-password">{shell.password.link}</Link>
         <SignOut />
       </header>
       <aside className="side">

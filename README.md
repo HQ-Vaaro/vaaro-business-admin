@@ -1,6 +1,6 @@
 # vaaro-business-admin
 
-The Vaaro Admin panel: approval queue, search, audit log, privacy requests, settings, templates, cities and the feature-flag list. A Next.js app that talks to the same Supabase project as the customer and partner apps. Sign-in is Google Workspace plus an authenticator code, invite-only.
+The Vaaro Admin panel: approval queue, search, audit log, privacy requests, settings, templates, cities and the feature-flag list. A Next.js app that talks to the same Supabase project as the customer and partner apps. Sign-in is email, password and an authenticator code (rule TE-19); there is no public sign-up and only a Super Admin creates accounts.
 
 Owned by Encircle Technologies for Vaaro. Rule TE-18 (in the main repository's rule book) sets this repository up on its own.
 
@@ -8,7 +8,7 @@ Owned by Encircle Technologies for Vaaro. Rule TE-18 (in the main repository's r
 
 ```bash
 pnpm install
-cp .env.example .env.local   # fill in the three public values; never a service key (SEC-12)
+cp .env.example .env.local   # fill in the two public values; never a service key (SEC-12)
 pnpm dev                     # http://localhost:3200
 ```
 
@@ -28,7 +28,7 @@ Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm flags`, `pnpm contract
 
 ## Deploying on Vercel
 
-Import this repository, Framework Next.js, Root Directory empty, branch `main` for production. Set the three environment variables separately for Preview (staging Supabase) and Production. Step by step: [docs/admin-setup.md](docs/admin-setup.md) section 10.
+Import this repository, Framework Next.js, Root Directory empty, branch `main` for production. Set the two public environment variables separately for Preview (staging Supabase) and Production. Step by step: [docs/admin-setup.md](docs/admin-setup.md) section 7. First Super Admin: `tech/docs/admin-bootstrap.md` in the main repository.
 
 ## Working rules
 

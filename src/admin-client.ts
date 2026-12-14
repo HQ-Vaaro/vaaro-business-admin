@@ -12,6 +12,7 @@ type Ret<F extends keyof Fn> = Fn[F]["Returns"];
 // ---------- errors ----------
 export const ADMIN_ERROR_CODES = [
   "not_allowed", "needs_stepup", "already_reviewed", "conflict", "rate_limited", "proof_removed", "not_found", "bad_input",
+  "super_admin_limit", "last_super_admin", "self_action", "already_exists", // TE-19 account management
   "timeout", "network", "unknown",
 ] as const;
 export type AdminErrorCode = (typeof ADMIN_ERROR_CODES)[number];
@@ -27,7 +28,13 @@ export class AdminError extends Error {
 export function toAdminError(e: unknown): AdminError {
   if (e instanceof AdminError) return e;
   const { code, message = "" } = (e ?? {}) as { code?: string; message?: string };
-  if (code === "42501") return new AdminError(/^(needs_stepup|step-up required)$/.test(message) ? "needs_stepup" : "not_allowed");
+  if (code === "42501") {
+    if (/^(needs_stepup|step-up required)$/.test(message)) return new AdminError("needs_stepup");
+    return new AdminError(/yourself|your own/.test(message) ? "self_action" : "not_allowed");
+  }
+  if (code === "23514") return new AdminError("super_admin_limit"); // at most 2 super admins (TE-19)
+  if (code === "23505") return new AdminError("already_exists");
+  if (code === "P0001" && /last super admin/.test(message)) return new AdminError("last_super_admin");
   if (code === "P0001") return new AdminError(message === "salon is not waiting for review" ? "already_reviewed" : "conflict");
   if (code === "40001") return new AdminError("conflict"); // settings: changed by someone else (migration …60)
   if (code === "VR429") return new AdminError("rate_limited");
@@ -61,7 +68,7 @@ const found = <T>(v: T | null): T => { if (v === null) throw new AdminError("not
 
 // ---------- identity (migration …53) ----------
 /** `admin_me()` result (jsonb). */
-export type AdminMe = { id: string; name: string | null; role: string; capabilities: string[]; fresh_mfa_until: string | null };
+export type AdminMe = { id: string; name: string | null; role: string; must_change_password: boolean; capabilities: string[]; fresh_mfa_until: string | null };
 
 export async function adminMe(c: AdminClient): Promise<AdminMe> {
   return found((await call(c.rpc("admin_me"))) as AdminMe | null);
@@ -334,4 +341,78 @@ export async function ratingsQueue(c: AdminClient, o: { filter: "flagged" | "sal
 /** support / super_admin, fresh second factor, reason 1 to 500 characters. */
 export async function setRatingHidden(c: AdminClient, rating: string, hidden: boolean, reason: string): Promise<void> {
   await call(c.rpc("admin_set_rating_hidden", { p_rating: rating, p_hidden: hidden, p_reason: reason }));
+}
+
+// ---------- admin accounts (TE-19, migrations …53, …67; Edge Functions admin-create-user, admin-reset-password) ----------
+export type AdminAccountRow = Ret<"admin_list_admins">[number];
+export const ADMIN_ROLES = ["super_admin", "ops", "support", "finance"] as const;
+export type AdminRole = (typeof ADMIN_ROLES)[number];
+
+/** The account RPCs raise a plain "not allowed" both for a wrong role and for a stale second factor. Only super admins reach
+ *  these screens, so for them it means "ask for a fresh code": mapped to needs_stepup so the usual dialog appears and the call is retried once. */
+async function superAdminCall<T>(p: Promise<T>): Promise<T> {
+  try {
+    return await p;
+  } catch (e) {
+    throw e instanceof AdminError && e.code === "not_allowed" ? new AdminError("needs_stepup") : e;
+  }
+}
+
+/** Super admin only. Includes disabled accounts and pending invites (id null). */
+export async function listAdmins(c: AdminClient): Promise<AdminAccountRow[]> {
+  return (await superAdminCall(call(c.rpc("admin_list_admins")))) ?? [];
+}
+/** Any admin account, even at aal1: clears the "must change password" flag after Auth has changed the password. */
+export async function passwordChanged(c: AdminClient): Promise<void> {
+  await call(c.rpc("admin_password_changed"));
+}
+/** Super admin, fresh second factor, reason. You cannot change your own role; the last super admin stays. */
+export async function setAdminRole(c: AdminClient, target: string, role: AdminRole, reason: string): Promise<void> {
+  await superAdminCall(call(c.rpc("admin_set_role", { target, new_role: role, reason })));
+}
+export async function deactivateAdmin(c: AdminClient, target: string, reason: string): Promise<void> {
+  await superAdminCall(call(c.rpc("admin_deactivate", { target, reason })));
+}
+export async function reactivateAdmin(c: AdminClient, target: string, reason: string): Promise<void> {
+  await superAdminCall(call(c.rpc("admin_reactivate", { target, reason })));
+}
+export async function revokeInvite(c: AdminClient, email: string, reason: string): Promise<void> {
+  await superAdminCall(call(c.rpc("admin_revoke_invite", { invite_email: email, reason })));
+}
+
+/** The one-time password comes back in the response only. Keep it in component state; never store, log or put it in a URL. */
+export type CreatedAdmin = { email: string; role: string; temporary_password: string };
+export type ResetResult = { temporary_password: string };
+
+/** POST to an account Edge Function with the caller's own token. Refusals: 401/403 (+ "step-up required"), 404, 409, 429, 400, 502. */
+async function accountFunction<T extends { temporary_password?: string }>(c: AdminClient, name: string, body: object): Promise<T> {
+  const token = (await c.auth.getSession().catch(() => null))?.data.session?.access_token;
+  if (!token) throw new AdminError("not_allowed");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/${name}`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: JSON.stringify(body),
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+    const out = (await res.json().catch(() => ({}))) as Partial<T> & { error?: string };
+    if (res.ok && out.temporary_password) return out as T;
+    if (res.status === 403 && out.error !== "step-up required") throw new AdminError("needs_stepup"); // plain "not allowed" = stale second factor (super admin screen)
+    if (res.status === 409) throw new AdminError(/super admins/.test(out.error ?? "") ? "super_admin_limit" : "already_exists");
+    throw new AdminError(proofStatusCode(res.status, out.error));
+  } catch (e) {
+    if (e instanceof AdminError) throw e;
+    throw e instanceof DOMException && e.name === "AbortError" ? new AdminError("timeout") : toAdminError(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+export async function createAdminUser(c: AdminClient, o: { email: string; role: AdminRole; reason: string }): Promise<CreatedAdmin> {
+  return accountFunction<CreatedAdmin>(c, "admin-create-user", o);
+}
+export async function resetAdminPassword(c: AdminClient, target: string, reason: string): Promise<ResetResult> {
+  return accountFunction<ResetResult>(c, "admin-reset-password", { target, reason });
 }

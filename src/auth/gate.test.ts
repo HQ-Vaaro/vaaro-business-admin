@@ -1,17 +1,20 @@
 import { describe, expect, it } from "vitest";
 import { gateDecision, hasAny, minutesLeft } from "./gate";
 
-const me = { id: "u1", name: "Asha", role: "ops", capabilities: ["salon_review"], fresh_mfa_until: null };
+const me = { id: "u1", name: "Asha", role: "ops", must_change_password: false, capabilities: ["salon_review"], fresh_mfa_until: null };
 
 describe("gateDecision", () => {
   it("AUTH-09: no session goes to login", () => {
     expect(gateDecision({ user: false, aal: null, me: null })).toEqual({ to: "/login" });
   });
-  it("AUTH-09: a Google user held at aal1 goes to the TOTP step, never to the shell", () => {
+  it("AUTH-09: a password user held at aal1 goes to the TOTP step, never to the shell", () => {
     expect(gateDecision({ user: true, aal: "aal1", me: null })).toEqual({ to: "/mfa" });
   });
   it("AUTH-10: aal2 but admin_me refused (phone user, no role) gets the no-access page", () => {
     expect(gateDecision({ user: true, aal: "aal2", me: null })).toEqual({ to: "/no-access" });
+  });
+  it("TE-19: a flagged temporary password sends every admin page to /change-password", () => {
+    expect(gateDecision({ user: true, aal: "aal2", me: { ...me, must_change_password: true } })).toEqual({ to: "/change-password" });
   });
   it("AUTH-09: aal2 with a role opens the shell", () => {
     expect(gateDecision({ user: true, aal: "aal2", me })).toEqual({ ok: me });

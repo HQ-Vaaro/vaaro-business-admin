@@ -1,11 +1,15 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSeriousA11y } from "../src/a11y";
 
-test("BR-06/Q4: the admin login is English with a Google button", async ({ page }) => {
+test("BR-06/Q4, TE-19: the admin login is English with email and password, no Google, no sign-up, no reset link", async ({ page }) => {
   await page.goto("/login");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page.getByRole("heading", { name: "Admin sign in" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign in with Google" })).toBeVisible();
+  await expect(page.getByLabel("Email")).toBeVisible();
+  await expect(page.getByLabel("Password")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
+  await expect(page.getByRole("link")).toHaveCount(0); // no sign-up, forgot-password or provider link
+  await expect(page.getByText(/google|sign up|register|forgot/i)).toHaveCount(0);
 });
 
 for (const path of ["/", "/salons", "/mfa", "/no-access"]) {
@@ -14,18 +18,6 @@ for (const path of ["/", "/salons", "/mfa", "/no-access"]) {
     await expect(page).toHaveURL(/\/login$/);
   });
 }
-
-test("AUTH-09: the Google button asks Supabase for Google with the domain hint from config", async ({ page }) => {
-  let authorize = "";
-  await page.route("**/auth/v1/authorize**", (route) => { authorize = route.request().url(); return route.fulfill({ status: 200, body: "ok" }); });
-  await page.goto("/login");
-  await page.getByRole("button", { name: "Sign in with Google" }).click();
-  await expect.poll(() => authorize).not.toBe("");
-  const q = new URL(authorize).searchParams;
-  expect(q.get("provider")).toBe("google");
-  expect(q.get("hd")).toBe("example.test"); // NEXT_PUBLIC_ADMIN_EMAIL_DOMAIN of the test run
-  expect(q.get("redirect_to")).toBe("http://localhost:3200/auth/callback");
-});
 
 test("an ended session shows a sign-in screen with a message, a refused account a generic one", async ({ page }) => {
   await page.goto("/login?expired=1");
@@ -45,6 +37,7 @@ test("security headers on every page, and noindex", async ({ page }) => {
   const res = await page.goto("/login");
   const h = res!.headers();
   expect(h["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(h["content-security-policy"]).not.toMatch(/google|gstatic|accounts\./i); // TE-19: no third-party sign-in origins
   expect(h["strict-transport-security"]).toContain("max-age=");
   expect(h["x-frame-options"]).toBe("DENY");
   expect(h["referrer-policy"]).toBe("no-referrer");

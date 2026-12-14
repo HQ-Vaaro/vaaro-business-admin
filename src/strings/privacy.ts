@@ -91,6 +91,10 @@ export const privacyErrors: Record<AdminErrorCode, string> = {
   proof_removed: "That file was removed.",
   not_found: "That request was not found.",
   bad_input: "Please check the reason: it is required and can be up to 500 characters.",
+  super_admin_limit: "Something went wrong. Try again.", // account management only; never raised on this screen
+  last_super_admin: "Something went wrong. Try again.",
+  self_action: "Something went wrong. Try again.",
+  already_exists: "Something went wrong. Try again.",
   timeout: "The server took too long. Try again.",
   network: "No connection. Check your internet and try again.",
   unknown: "Something went wrong. Try again.",

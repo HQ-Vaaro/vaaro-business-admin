@@ -72,6 +72,10 @@ export const errors: Record<AdminErrorCode, string> = {
   proof_removed: "Something went wrong. Try again.",
   not_found: "That setting was not found.",
   bad_input: "The server did not accept this value. Check the allowed range and that the reason is 1 to 500 characters.",
+  super_admin_limit: "Something went wrong. Try again.", // account management only; never raised on this screen
+  last_super_admin: "Something went wrong. Try again.",
+  self_action: "Something went wrong. Try again.",
+  already_exists: "Something went wrong. Try again.",
   timeout: "The server took too long. Try again.",
   network: "No connection. Check your internet and try again.",
   unknown: "Something went wrong. Try again.",

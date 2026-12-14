@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 import { SUPABASE_ANON_KEY, SUPABASE_URL, timedFetch } from "./src/supabase/config";
 
-const PUBLIC = ["/login", "/auth/callback"];
+const PUBLIC = ["/login"];
 const isAuthCookie = (name: string) => /^sb-.+-auth-token/.test(name);
 
 // Refreshes the session cookie on each request and sends signed-out visitors to /login (an optimistic check;

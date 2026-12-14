@@ -13,7 +13,7 @@ const as = async (context: Parameters<typeof signInAs>[0], seed: Parameters<type
   return s;
 };
 
-test.describe("AUTH-09: Google user + TOTP", () => {
+test.describe("AUTH-09: password user + TOTP", () => {
   test("aal1 is held at the TOTP step: no admin route opens, the RPC refuses", async ({ page, context }) => {
     const s = await as(context, { role: "ops", aal: "aal1", enrolled: true });
     for (const path of ["/", "/salons"]) {
@@ -60,7 +60,7 @@ test("AUTH-10: a phone-provider user with aal2 and no role gets the no-access pa
   await expect(page.getByRole("heading", { name: "No access" })).toBeVisible();
 });
 
-test("AUTH-10: a Google aal2 user with no role also gets no access", async ({ page, context }) => {
+test("AUTH-10: an email aal2 user with no role also gets no access", async ({ page, context }) => {
   await as(context, { role: null, aal: "aal2" });
   await page.goto("/");
   await expect(page).toHaveURL(/\/no-access$/);

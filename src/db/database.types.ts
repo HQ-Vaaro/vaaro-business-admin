@@ -459,14 +459,14 @@ isOneToOne: false
                   ]
                 },"profiles": {
                   Row: {
-                    "admin_role": string | null,"created_at": string,"full_name": string | null,"id": string,"language": string,"phone": string | null
+                    "admin_disabled_at": string | null,"admin_role": string | null,"created_at": string,"full_name": string | null,"id": string,"language": string,"must_change_password": boolean,"phone": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "admin_role"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"language"?: string,"phone"?: string | null
+                    "admin_disabled_at"?: string | null,"admin_role"?: string | null,"created_at"?: string,"full_name"?: string | null,"id": string,"language"?: string,"must_change_password"?: boolean,"phone"?: string | null
                   }
                   Update: {
-                    "admin_role"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"language"?: string,"phone"?: string | null
+                    "admin_disabled_at"?: string | null,"admin_role"?: string | null,"created_at"?: string,"full_name"?: string | null,"id"?: string,"language"?: string,"must_change_password"?: boolean,"phone"?: string | null
                   }
                   Relationships: [
                     
@@ -881,7 +881,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "add_phone_booking":
+            "account_rate_check":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"add_phone_booking":
 { Args: { "name": string,"phone"?: string,"salon": string,"service"?: string }; Returns: string
                            },
 "add_staff":
@@ -911,6 +914,9 @@ isOneToOne: false
                            },
 "admin_customer_detail":
 { Args: { "p_customer": string,"p_reason": string }; Returns: Json
+                           },
+"admin_deactivate":
+{ Args: { "reason": string,"target": string }; Returns: undefined
                            },
 "admin_dpdp_approve_erasure":
 { Args: { "p_reason": string,"p_request": string }; Returns: undefined
@@ -948,6 +954,9 @@ isOneToOne: false
 "admin_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_password_changed":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
 "admin_profiles":
 { Args: Record<PropertyKey, never>; Returns: {
               "admin_role": string,"created_at": string,"full_name": string,"id": string,"language": string
@@ -960,6 +969,12 @@ isOneToOne: false
 { Args: { "p_after"?: string,"p_filter"?: string,"p_limit"?: number,"p_salon"?: string }; Returns: {
               "avg_stars": number,"comment": string,"customer_label": string,"hidden": boolean,"kind": string,"rated_at": string,"rating_count": number,"rating_id": string,"reply": string,"salon_id": string,"salon_name": string,"stars": number
             }[]
+                           },
+"admin_reactivate":
+{ Args: { "reason": string,"target": string }; Returns: undefined
+                           },
+"admin_reset_password":
+{ Args: { "reason": string,"target": string }; Returns: undefined
                            },
 "admin_reveal_phone":
 { Args: { "p_reason": string,"p_target": string }; Returns: string
