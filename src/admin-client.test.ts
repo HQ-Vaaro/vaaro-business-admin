@@ -89,6 +89,12 @@ describe("arguments: the server decides who and what role", () => {
     for (const [, args] of rpc.mock.calls) expect(Object.keys(args ?? {}).filter((k) => /source|role|actor|user/i.test(k))).toEqual([]);
   });
 
+  it("ADM-14: approve and reject surface needs_stepup so the UI can ask for a code", async () => {
+    const { c } = fake({ error: { code: "42501", message: "needs_stepup" } });
+    expect(await code(reviewSalon(c, UUID, true, null))).toBe("needs_stepup");
+    expect(await code(reviewSalon(c, UUID, false, "blurry"))).toBe("needs_stepup");
+  });
+
   it("maps arguments to the exact SQL parameter names", async () => {
     const { c, rpc } = fake({ data: [] });
     await reviewSalon(c, UUID, false, "fix the photo");
