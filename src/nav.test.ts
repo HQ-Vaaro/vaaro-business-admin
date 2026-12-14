@@ -8,15 +8,15 @@ const SUPPORT = ["booking_timeline", "customer_lookup", "phone_reveal", "privacy
 
 describe("nav (a link is never the control; the database still refuses)", () => {
   it("ops sees queue and salons but no Audit log or Customers", () => {
-    expect(labels(OPS)).toEqual(["Approval queue", "Salons"]);
+    expect(labels(OPS)).toEqual(["Approval queue", "Salons", "Settings"]);
   });
   it("support sees Customers only", () => {
-    expect(labels(SUPPORT)).toEqual(["Customers"]);
+    expect(labels(SUPPORT)).toEqual(["Customers", "Settings"]);
   });
-  it("finance sees none of Slice 1's pages", () => {
-    expect(labels(["shadow_fee_analytics"])).toEqual([]);
+  it("finance sees only Settings", () => {
+    expect(labels(["shadow_fee_analytics"])).toEqual(["Settings"]);
   });
-  it("super admin sees all four", () => {
-    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(["Approval queue", "Salons", "Customers", "Audit log"]);
+  it("super admin sees all", () => {
+    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(["Approval queue", "Salons", "Customers", "Audit log", "Settings"]);
   });
 });

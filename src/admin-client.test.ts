@@ -3,6 +3,7 @@ import type { browserClient } from "./supabase/browser";
 import {
   AdminError, adminMe, auditLog, auditVerify, customerDetail, proofLink, revealPhone, reviewQueue, reviewSalon,
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
+  rollbackSetting, setSetting, settingHistory, settingsList,
 } from "./admin-client";
 
 // The app's real browser client must be accepted as an AdminClient (compile-time check only).
@@ -191,5 +192,35 @@ describe("proofLink (Edge Function admin-proof-link)", () => {
   it("a rejected fetch is network", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await code(proofLink(fake().c, UUID))).toBe("network");
+  });
+});
+
+// ---------- settings editor (Task 20) ----------
+describe("settings wrappers", () => {
+  it("ADM-05: setSetting sends the expected updated_at and returns the version", async () => {
+    const f = fake({ data: { ok: true, version: 7 } });
+    expect(await setSetting(f.c, "late_grace_minutes", 12, "pilot feedback", "2026-12-14T00:00:00Z")).toEqual({ ok: true, version: 7 });
+    expect(f.rpc).toHaveBeenCalledWith("admin_set_setting", { p_key: "late_grace_minutes", p_value: 12, p_reason: "pilot feedback", p_expected_updated_at: "2026-12-14T00:00:00Z" });
+  });
+  it("ADM-09: a refused role is a typed outcome, not an exception", async () => {
+    expect(await setSetting(fake({ data: { ok: false, error: "not_allowed" } }).c, "k", 1, "r")).toEqual({ ok: false, error: "not_allowed" });
+  });
+  it("an unexpected result shape is unknown", async () => {
+    expect(await code(setSetting(fake({ data: { ok: false, error: "weird" } }).c, "k", 1, "r"))).toBe("unknown");
+    expect(await code(setSetting(fake({ data: null }).c, "k", 1, "r"))).toBe("unknown");
+  });
+  it("ADM-05: 40001 (changed by someone else) is conflict; 42501 needs_stepup still maps", async () => {
+    expect(await code(setSetting(fake({ error: { code: "40001", message: "changed by someone else, reload" } }).c, "k", 1, "r"))).toBe("conflict");
+    expect(await code(setSetting(fake({ error: { code: "42501", message: "needs_stepup" } }).c, "k", 1, "r"))).toBe("needs_stepup");
+  });
+  it("rollbackSetting passes the history id; list and history pass keyset args", async () => {
+    const f = fake({ data: { ok: true, version: 9 } });
+    expect(await rollbackSetting(f.c, 5, "undo")).toEqual({ ok: true, version: 9 });
+    expect(f.rpc).toHaveBeenCalledWith("admin_rollback_setting", { p_history_id: 5, p_reason: "undo" });
+    const g = fake({ data: [] });
+    await settingHistory(g.c, "k", { after: 12 });
+    expect(g.rpc).toHaveBeenCalledWith("admin_setting_history", { p_key: "k", p_after: 12, p_limit: 25 });
+    const h = fake({ data: null });
+    expect(await settingsList(h.c)).toEqual([]);
   });
 });
