@@ -1,12 +1,14 @@
 import type { ReactNode } from "react";
-import { t } from "@vaaro/i18n";
+import type { Metadata } from "next";
+import { shell } from "../src/strings/shell";
+import "./globals.css";
 
-export const metadata = { title: t("gu", "brand.name") };
+export const metadata: Metadata = { title: shell.brand, robots: { index: false, follow: false } };
 
-// rule: BR-06 — shortcut: Gujarati only for now; follow the browser language (gu, en, hi, else en) with a switch when this app is built out.
+// Admin UI is English only (Question 4 default); WhatsApp messages stay gu/en/hi (BR-06).
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="gu">
+    <html lang="en">
       <body>{children}</body>
     </html>
   );
