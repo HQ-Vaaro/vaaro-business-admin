@@ -10,6 +10,7 @@ const env = {
 export default defineConfig({
   testDir: "e2e",
   workers: 1,
+  globalSetup: "./e2e/support/global-setup.ts",
   use: { baseURL: url, browserName: "chromium", viewport: { width: 1366, height: 768 } },
   webServer: { command: "pnpm build && pnpm start", url, timeout: 240_000, reuseExistingServer: !process.env.CI, env },
 });
