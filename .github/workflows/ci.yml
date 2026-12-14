@@ -9,10 +9,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - run: corepack enable # before setup-node: it reads the packageManager field and needs pnpm on PATH
       - uses: actions/setup-node@v5
         with:
           node-version: 26
-      - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
@@ -40,10 +40,10 @@ jobs:
           ref: ${{ steps.pin.outputs.commit }}
           ssh-key: ${{ secrets.VAARO_READ_KEY }}
           path: vaaro
+      - run: corepack enable # before setup-node: it reads the packageManager field and needs pnpm on PATH
       - uses: actions/setup-node@v5
         with:
           node-version: 26
-      - run: corepack enable
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
       - name: Start the database stack from the pinned commit
