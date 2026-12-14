@@ -1,0 +1,189 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { browserClient } from "./supabase/browser";
+import {
+  AdminError, adminMe, auditLog, auditVerify, customerDetail, proofLink, revealPhone, reviewQueue, reviewSalon,
+  salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
+} from "./admin-client";
+
+// The app's real browser client must be accepted as an AdminClient (compile-time check only).
+export type _Fits = ReturnType<typeof browserClient> extends AdminClient ? true : never;
+
+type Err = { message: string; code?: string };
+function fake(r: { data?: unknown; error?: Err | null } = {}, token: string | null = "jwt-1") {
+  const rpc = vi.fn().mockResolvedValue({ data: null, error: null, ...r });
+  const getSession = vi.fn().mockResolvedValue({ data: { session: token ? { access_token: token } : null } });
+  return { c: { rpc, auth: { getSession } } as unknown as AdminClient, rpc, getSession };
+}
+const code = async (p: Promise<unknown>) => ((await p.then(() => null, (e) => e)) as AdminError | null)?.code;
+const UUID = "11111111-1111-4111-8111-111111111111";
+
+afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+
+describe("error mapping (every RPC wrapper goes through one place)", () => {
+  const cases: [string, Err, string][] = [
+    ["42501 not allowed", { code: "42501", message: "not allowed" }, "not_allowed"],
+    ["42501 needs_stepup (search migration)", { code: "42501", message: "needs_stepup" }, "needs_stepup"],
+    ["42501 step-up required (review migration)", { code: "42501", message: "step-up required" }, "needs_stepup"],
+    ["P0001 already reviewed", { code: "P0001", message: "salon is not waiting for review" }, "already_reviewed"],
+    ["P0001 other state conflict", { code: "P0001", message: "salon is not suspended" }, "conflict"],
+    ["VR429", { code: "VR429", message: "too many links, try again later" }, "rate_limited"],
+    ["VR410", { code: "VR410", message: "proof removed after 30 days" }, "proof_removed"],
+    ["P0002", { code: "P0002", message: "salon not found" }, "not_found"],
+    ["22023", { code: "22023", message: "reason required" }, "bad_input"],
+    ["unlisted code", { code: "XX000", message: "boom" }, "unknown"],
+    ["offline", { message: "TypeError: Failed to fetch" }, "network"],
+  ];
+  it.each(cases)("ADM: %s", async (_n, error, want) => {
+    expect(await code(adminMe(fake({ error }).c))).toBe(want);
+  });
+
+  it("a thrown TypeError (offline fetch) is network", async () => {
+    const { c, rpc } = fake();
+    rpc.mockRejectedValue(new TypeError("fetch failed"));
+    expect(await code(reviewQueue(c))).toBe("network");
+  });
+
+  it("every wrapper rejects with AdminError", async () => {
+    const error = { code: "42501", message: "not allowed" };
+    const calls = [
+      (c: AdminClient) => adminMe(c), (c: AdminClient) => reviewQueue(c), (c: AdminClient) => salonDetail(c, UUID),
+      (c: AdminClient) => reviewSalon(c, UUID, true, null), (c: AdminClient) => suspend(c, UUID, "x"),
+      (c: AdminClient) => unsuspend(c, UUID, "x"), (c: AdminClient) => searchSalons(c, { q: "a" }),
+      (c: AdminClient) => searchCustomers(c, { q: "a" }), (c: AdminClient) => customerDetail(c, UUID, "x"),
+      (c: AdminClient) => revealPhone(c, UUID, "long enough reason"), (c: AdminClient) => auditLog(c), (c: AdminClient) => auditVerify(c),
+    ];
+    for (const f of calls) expect(await f(fake({ error }).c).catch((e) => e)).toBeInstanceOf(AdminError);
+  });
+});
+
+describe("15 s timeout (TE-06)", () => {
+  it("an RPC that never answers fails with timeout", async () => {
+    vi.useFakeTimers();
+    const { c, rpc } = fake();
+    rpc.mockReturnValue(new Promise(() => {}));
+    const p = code(searchSalons(c, { q: "a" }));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await p).toBe("timeout");
+  });
+
+  it("proofLink aborts the request after 15 s", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", vi.fn((_u: string, init: RequestInit) => new Promise((_r, rej) => init.signal!.addEventListener("abort", () => rej(new DOMException("x", "AbortError"))))));
+    const p = code(proofLink(fake().c, UUID));
+    await vi.advanceTimersByTimeAsync(15_000);
+    expect(await p).toBe("timeout");
+  });
+});
+
+describe("arguments: the server decides who and what role", () => {
+  it("never sends a source, role or actor field (reviewSalon, suspend, reveal, detail, search)", async () => {
+    const { c, rpc } = fake({ data: "+91 98765 43210" });
+    await reviewSalon(c, UUID, false, "blurry");
+    await suspend(c, UUID, "why");
+    await unsuspend(c, UUID, "why");
+    await customerDetail(c, UUID, "why").catch(() => {});
+    await revealPhone(c, UUID, "caller asked, ticket 12");
+    await searchCustomers(c, { q: "Asha" }).catch(() => {});
+    await searchSalons(c, { q: "a" }).catch(() => {});
+    await reviewQueue(c).catch(() => {});
+    for (const [, args] of rpc.mock.calls) expect(Object.keys(args ?? {}).filter((k) => /source|role|actor|user/i.test(k))).toEqual([]);
+  });
+
+  it("maps arguments to the exact SQL parameter names", async () => {
+    const { c, rpc } = fake({ data: [] });
+    await reviewSalon(c, UUID, false, "fix the photo");
+    expect(rpc).toHaveBeenLastCalledWith("admin_review_salon", { salon: UUID, approve: false, reason: "fix the photo" });
+    await reviewSalon(c, UUID, true, null);
+    expect(rpc).toHaveBeenLastCalledWith("admin_review_salon", { salon: UUID, approve: true, reason: null });
+    await reviewQueue(c);
+    expect(rpc).toHaveBeenLastCalledWith("admin_review_queue", { p_status: "pending", p_after: null, p_limit: 25 });
+    await searchSalons(c, { q: "ab", status: "approved", after: UUID });
+    expect(rpc).toHaveBeenLastCalledWith("admin_search_salons", { p_q: "ab", p_status: "approved", p_after: UUID, p_limit: 25 });
+    await searchCustomers(c, { q: "1234" });
+    expect(rpc).toHaveBeenLastCalledWith("admin_search_customers", { p_q: "1234", p_after: null, p_limit: 25 });
+    await suspend(c, UUID, "r");
+    expect(rpc).toHaveBeenLastCalledWith("admin_suspend_salon", { p_salon: UUID, p_reason: "r" });
+    await unsuspend(c, UUID, "r");
+    expect(rpc).toHaveBeenLastCalledWith("admin_unsuspend_salon", { p_salon: UUID, p_reason: "r" });
+    await auditLog(c, { action: "phone_revealed", limit: 10 });
+    expect(rpc).toHaveBeenLastCalledWith("admin_audit_log", {
+      p_actor: null, p_action: "phone_revealed", p_target_table: null, p_target_id: null, p_from: null, p_to: null, p_after: null, p_limit: 10,
+    });
+  });
+});
+
+describe("results", () => {
+  it("adminMe returns the identity", async () => {
+    const me = { id: "u", name: "A", role: "ops", capabilities: ["salon_review"], fresh_mfa_until: null };
+    expect(await adminMe(fake({ data: me }).c)).toEqual(me);
+  });
+  it("list wrappers return [] for a null body", async () => {
+    expect(await reviewQueue(fake().c)).toEqual([]);
+    expect(await searchSalons(fake().c, { q: "a" })).toEqual([]);
+    expect(await auditLog(fake().c)).toEqual([]);
+  });
+  it("auditVerify returns the single result row", async () => {
+    expect(await auditVerify(fake({ data: [{ ok: false, broken_at: 7 }] }).c)).toEqual({ ok: false, broken_at: 7 });
+    expect(await code(auditVerify(fake({ data: [] }).c))).toBe("unknown");
+  });
+  it("DA-03: revealPhone returns the number; NULL means the daily limit (rate_limited)", async () => {
+    expect(await revealPhone(fake({ data: "+919876543210" }).c, UUID, "caller asked, ticket 12")).toBe("+919876543210");
+    expect(await code(revealPhone(fake({ data: null }).c, UUID, "caller asked, ticket 12"))).toBe("rate_limited");
+  });
+  it("a missing detail body is not_found", async () => {
+    expect(await code(salonDetail(fake().c, UUID))).toBe("not_found");
+    expect(await code(customerDetail(fake().c, UUID, "why"))).toBe("not_found");
+  });
+});
+
+describe("proofLink (Edge Function admin-proof-link)", () => {
+  const ok = (status: number, body: unknown) => vi.fn().mockResolvedValue(new Response(JSON.stringify(body), { status }));
+
+  it("ONB-09: POSTs media_id and reason with the session token; returns url and expires_in", async () => {
+    const f = ok(200, { url: "https://x/signed", expires_in: 300 });
+    vi.stubGlobal("fetch", f);
+    const { c, getSession } = fake();
+    expect(await proofLink(c, UUID, "recheck")).toEqual({ url: "https://x/signed", expires_in: 300 });
+    expect(getSession).toHaveBeenCalled();
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/functions\/v1\/admin-proof-link$/);
+    expect(init.method).toBe("POST");
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer jwt-1");
+    expect(JSON.parse(init.body as string)).toEqual({ media_id: UUID, reason: "recheck" });
+  });
+
+  it("sends no reason when none is given, and never a role or actor", async () => {
+    const f = ok(200, { url: "u", expires_in: 300 });
+    vi.stubGlobal("fetch", f);
+    await proofLink(fake().c, UUID);
+    expect(JSON.parse((f.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ media_id: UUID });
+  });
+
+  it("no session is not_allowed and nothing is fetched", async () => {
+    const f = ok(200, {});
+    vi.stubGlobal("fetch", f);
+    expect(await code(proofLink(fake({}, null).c, UUID))).toBe("not_allowed");
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  const http: [number, unknown, string][] = [
+    [401, { error: "sign in required" }, "not_allowed"],
+    [403, { error: "not allowed" }, "not_allowed"],
+    [403, { error: "step-up required" }, "needs_stepup"],
+    [404, { error: "not found" }, "not_found"],
+    [409, { error: "files can be opened only while the application is pending" }, "conflict"],
+    [410, { error: "proof removed after 30 days" }, "proof_removed"],
+    [429, { error: "too many links, try again later" }, "rate_limited"],
+    [400, { error: "media_id required" }, "bad_input"],
+    [502, { error: "could not create the link" }, "unknown"],
+  ];
+  it.each(http)("ADM-14: HTTP %i %j maps to %s", async (status, body, want) => {
+    vi.stubGlobal("fetch", ok(status, body));
+    expect(await code(proofLink(fake().c, UUID))).toBe(want);
+  });
+
+  it("a rejected fetch is network", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+    expect(await code(proofLink(fake().c, UUID))).toBe("network");
+  });
+});

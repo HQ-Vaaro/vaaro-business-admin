@@ -1,0 +1,198 @@
+// Typed wrappers around every admin RPC and the proof-link Edge Function. Screens import only from here.
+// The server decides who the caller is and what role they hold: no wrapper sends a source, role or actor field.
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@vaaro/api";
+import { SUPABASE_ANON_KEY, SUPABASE_URL, TIMEOUT_MS } from "./supabase/config";
+
+/** Any client the app already builds (browser, server, test fake) works: only `rpc` and `auth` are used. */
+export type AdminClient = Pick<SupabaseClient<Database>, "rpc" | "auth">;
+type Fn = Database["public"]["Functions"];
+type Ret<F extends keyof Fn> = Fn[F]["Returns"];
+
+// ---------- errors ----------
+export const ADMIN_ERROR_CODES = [
+  "not_allowed", "needs_stepup", "already_reviewed", "conflict", "rate_limited", "proof_removed", "not_found", "bad_input",
+  "timeout", "network", "unknown",
+] as const;
+export type AdminErrorCode = (typeof ADMIN_ERROR_CODES)[number];
+
+export class AdminError extends Error {
+  constructor(public code: AdminErrorCode) {
+    super(code);
+    this.name = "AdminError";
+  }
+}
+
+/** Postgres SQLSTATE + message as the migrations raise them (…53 to …56). */
+export function toAdminError(e: unknown): AdminError {
+  if (e instanceof AdminError) return e;
+  const { code, message = "" } = (e ?? {}) as { code?: string; message?: string };
+  if (code === "42501") return new AdminError(/^(needs_stepup|step-up required)$/.test(message) ? "needs_stepup" : "not_allowed");
+  if (code === "P0001") return new AdminError(message === "salon is not waiting for review" ? "already_reviewed" : "conflict");
+  if (code === "VR429") return new AdminError("rate_limited");
+  if (code === "VR410") return new AdminError("proof_removed");
+  if (code === "P0002") return new AdminError("not_found");
+  if (code === "22023") return new AdminError("bad_input");
+  const offline = e instanceof TypeError || /failed to fetch|network|fetch failed/i.test(message);
+  return new AdminError(offline ? "network" : "unknown");
+}
+
+type Result<T> = { data: T | null; error: { message: string; code?: string } | null };
+
+/** Await a supabase call with the 15 s timeout (TE-06): data back, or an AdminError. */
+async function call<T>(p: PromiseLike<Result<T>>): Promise<T | null> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, rej) => { timer = setTimeout(() => rej(new AdminError("timeout")), TIMEOUT_MS); });
+  try {
+    const { data, error } = await Promise.race([p, timeout]);
+    if (error) throw error;
+    return data;
+  } catch (e) {
+    throw toAdminError(e); // shortcut: the abandoned request is not aborted, only ignored; fine for one-shot calls
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The generated Args types have no null for optional SQL parameters (they default to null in SQL). */
+const opt = <T>(v: T | null | undefined) => (v ?? null) as T;
+const found = <T>(v: T | null): T => { if (v === null) throw new AdminError("not_found"); return v; };
+
+// ---------- identity (migration …53) ----------
+/** `admin_me()` result (jsonb). */
+export type AdminMe = { id: string; name: string | null; role: string; capabilities: string[]; fresh_mfa_until: string | null };
+
+export async function adminMe(c: AdminClient): Promise<AdminMe> {
+  return found((await call(c.rpc("admin_me"))) as AdminMe | null);
+}
+
+// ---------- salon review (migration …55, existing admin_review_salon) ----------
+export type ReviewQueueRow = Ret<"admin_review_queue">[number];
+export type ReviewStatus = "pending" | "approved" | "rejected";
+
+/** Oldest first; `after` is the last `submitted_at` of the previous page. */
+export async function reviewQueue(c: AdminClient, o: { status?: ReviewStatus; after?: string | null; limit?: number } = {}): Promise<ReviewQueueRow[]> {
+  return (await call(c.rpc("admin_review_queue", { p_status: o.status ?? "pending", p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+
+/** `admin_salon_detail()` result (jsonb). Proofs are metadata only; the file comes from `proofLink`. */
+export type SalonDetail = {
+  salon: {
+    id: string; name: string; slug: string; type: "barber" | "parlour" | "unisex"; status: string; area: string; address: string | null;
+    home_based: boolean; chairs: number; whatsapp: string | null; submitted_at: string | null; reviewed_at: string | null;
+    rejection_reason: string | null; suspended_from: string | null;
+  };
+  owner: { name: string | null; phone: string | null };
+  services: { name: string; duration_min: number; price_paise: number; active: boolean }[];
+  hours: { weekday: number; opens: string; closes: string }[];
+  staff: { name: string | null; role: string }[];
+  rejection_history: { at: string; reason: string | null; by_role: string | null }[];
+  proofs: { id: string; proof_type: string; status: string; uploaded_at: string; purged: boolean }[];
+  photos: { id: string; kind: "cover" | "gallery"; bucket: string; path: string; thumb_path: string | null }[];
+};
+
+export async function salonDetail(c: AdminClient, salon: string): Promise<SalonDetail> {
+  return found((await call(c.rpc("admin_salon_detail", { p_salon: salon }))) as SalonDetail | null);
+}
+
+/** Approve (reason null) or reject (reason required by the server). Already-decided salons fail with `already_reviewed`. */
+export async function reviewSalon(c: AdminClient, salon: string, approve: boolean, reason: string | null): Promise<void> {
+  await call(c.rpc("admin_review_salon", { salon, approve, reason: opt(reason) }));
+}
+export async function suspend(c: AdminClient, salon: string, reason: string): Promise<void> {
+  await call(c.rpc("admin_suspend_salon", { p_salon: salon, p_reason: reason }));
+}
+export async function unsuspend(c: AdminClient, salon: string, reason: string): Promise<void> {
+  await call(c.rpc("admin_unsuspend_salon", { p_salon: salon, p_reason: reason }));
+}
+
+/** Edge Function `admin-proof-link` (ONB-09, TE-17): a 5-minute signed link, logged by the database before it is signed. */
+export type ProofLink = { url: string; expires_in: number };
+
+export async function proofLink(c: AdminClient, mediaId: string, reason?: string): Promise<ProofLink> {
+  const token = (await c.auth.getSession().catch(() => null))?.data.session?.access_token;
+  if (!token) throw new AdminError("not_allowed");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-proof-link`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: JSON.stringify(reason ? { media_id: mediaId, reason } : { media_id: mediaId }),
+      signal: ctl.signal,
+    });
+    const body = (await res.json().catch(() => ({}))) as Partial<ProofLink> & { error?: string };
+    if (res.ok && body.url) return { url: body.url, expires_in: body.expires_in ?? 300 };
+    throw new AdminError(proofStatusCode(res.status, body.error));
+  } catch (e) {
+    if (e instanceof AdminError) throw e;
+    throw e instanceof DOMException && e.name === "AbortError" ? new AdminError("timeout") : toAdminError(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** The Edge Function's status codes (handler.ts): 401/403 refused, 403 + "step-up required", 404, 409, 410, 429, 400. */
+function proofStatusCode(status: number, error?: string): AdminErrorCode {
+  if (status === 401) return "not_allowed";
+  if (status === 403) return error === "step-up required" ? "needs_stepup" : "not_allowed";
+  if (status === 404) return "not_found";
+  if (status === 409) return "conflict";
+  if (status === 410) return "proof_removed";
+  if (status === 429) return "rate_limited";
+  if (status === 400) return "bad_input";
+  return "unknown";
+}
+
+// ---------- search, customers, reveal (migration …56) ----------
+export type SalonSearchRow = Ret<"admin_search_salons">[number];
+export type CustomerSearchRow = Ret<"admin_search_customers">[number];
+
+/** Keyset by id: pass the last row's id as `after`. */
+export async function searchSalons(c: AdminClient, o: { q: string; status?: string | null; after?: string | null; limit?: number }): Promise<SalonSearchRow[]> {
+  return (await call(c.rpc("admin_search_salons", { p_q: o.q, p_status: opt(o.status), p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+export async function searchCustomers(c: AdminClient, o: { q: string; after?: string | null; limit?: number }): Promise<CustomerSearchRow[]> {
+  return (await call(c.rpc("admin_search_customers", { p_q: o.q, p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+
+/** `admin_customer_detail()` result (jsonb). The phone is masked (DA-03). Needs a reason and a fresh second factor. */
+export type CustomerDetail = {
+  id: string; name: string | null; phone: string | null; language: string; created_at: string;
+  consents: { purpose: string; granted: boolean; notice_version: string; created_at: string }[];
+  bookings: { id: string; status: string; slot_start: string; salon_name: string }[];
+  dpdp_requests: { id: string; kind: string; status: string; created_at: string }[];
+};
+
+export async function customerDetail(c: AdminClient, customer: string, reason: string): Promise<CustomerDetail> {
+  return found((await call(c.rpc("admin_customer_detail", { p_customer: customer, p_reason: reason }))) as CustomerDetail | null);
+}
+
+/** The full number (DA-03). The server returns NULL over the daily limit (after logging `reveal_blocked`), which is `rate_limited`. */
+export async function revealPhone(c: AdminClient, customer: string, reason: string): Promise<string> {
+  const phone = await call(c.rpc("admin_reveal_phone", { p_target: customer, p_reason: reason }));
+  if (phone === null) throw new AdminError("rate_limited");
+  return phone;
+}
+
+// ---------- audit (migration …54, super_admin only) ----------
+export type AuditRow = Ret<"admin_audit_log">[number];
+/** `actorId` filters rows by who acted; it never says who the caller is. */
+export type AuditFilter = {
+  actorId?: string | null; action?: string | null; targetTable?: string | null; targetId?: string | null;
+  from?: string | null; to?: string | null; after?: number | null; limit?: number;
+};
+
+/** Newest first; keyset on id: pass the last row's id as `after`. */
+export async function auditLog(c: AdminClient, f: AuditFilter = {}): Promise<AuditRow[]> {
+  return (await call(c.rpc("admin_audit_log", {
+    p_actor: opt(f.actorId), p_action: opt(f.action), p_target_table: opt(f.targetTable), p_target_id: opt(f.targetId),
+    p_from: opt(f.from), p_to: opt(f.to), p_after: opt(f.after), p_limit: f.limit ?? 25,
+  }))) ?? [];
+}
+
+export async function auditVerify(c: AdminClient): Promise<{ ok: boolean; broken_at: number | null }> {
+  const row = (await call(c.rpc("audit_log_verify")))?.[0];
+  if (!row) throw new AdminError("unknown");
+  return row;
+}

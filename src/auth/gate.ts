@@ -1,5 +1,5 @@
-/** What `admin_me()` returns (typed locally until the lead regenerates types in Task 6). */
-export type AdminMe = { id: string; name: string | null; role: string; capabilities: string[]; fresh_mfa_until: string | null };
+import type { AdminMe } from "../admin-client";
+export type { AdminMe };
 
 export type GateInput = { user: boolean; aal: "aal1" | "aal2" | null; me: AdminMe | null };
 export type GateResult = { to: "/login" | "/mfa" | "/no-access" } | { ok: AdminMe };

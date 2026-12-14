@@ -1,9 +1,8 @@
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { serverClient } from "../supabase/server";
-import { gateDecision, hasAny, type AdminMe } from "./gate";
-
-type Rpc = { rpc(fn: "admin_me"): Promise<{ data: unknown; error: { code?: string; message: string } | null }> };
+import { adminMe, AdminError, type AdminMe } from "../admin-client";
+import { gateDecision, hasAny } from "./gate";
 
 /** Gate for every page under (admin): no session → /login, aal1 → /mfa, no admin role → /no-access. */
 export const requireAdmin = cache(async (): Promise<AdminMe> => {
@@ -12,9 +11,11 @@ export const requireAdmin = cache(async (): Promise<AdminMe> => {
   const aal = data.user ? ((await sb.auth.mfa.getAuthenticatorAssuranceLevel()).data?.currentLevel ?? null) : null;
   let me: AdminMe | null = null;
   if (data.user && aal === "aal2") {
-    const r = await (sb as unknown as Rpc).rpc("admin_me"); // typed locally until Task 6 regenerates types
-    if (r.error && r.error.code !== "42501") throw new Error(r.error.message); // a real failure, not "no access"
-    me = r.error ? null : (r.data as AdminMe);
+    try {
+      me = await adminMe(sb);
+    } catch (e) {
+      if (!(e instanceof AdminError && e.code === "not_allowed")) throw e; // a real failure, not "no access"
+    }
   }
   const d = gateDecision({ user: !!data.user, aal: aal as "aal1" | "aal2" | null, me });
   if ("to" in d) redirect(d.to);
