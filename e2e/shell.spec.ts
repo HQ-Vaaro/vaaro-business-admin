@@ -80,7 +80,7 @@ test("nav shows only what the role may use; ops sees no Audit log", async ({ pag
 test("finance sees none of Slice 1's pages and gets no-access for a typed URL", async ({ page, context }) => {
   await as(context, { role: "finance", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(2); // Home and Settings (read-only for every role, Task 20)
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5); // Home plus the four read-only pages every role sees (Settings, Templates, Cities, Flags)
   await page.goto("/salons");
   await expect(page).toHaveURL(/\/no-access$/);
 });
