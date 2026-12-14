@@ -8,7 +8,8 @@ const csp = [
   "default-src 'self'",
   `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:", // data: for the TOTP QR code
+  `img-src 'self' data: blob: ${supabase}`, // data: TOTP QR code; blob: proof files; supabase: public shop-front photo
+  "object-src 'self' blob:", // PDF proofs are shown from a local blob
   `connect-src 'self' ${supabase}`,
   "frame-ancestors 'none'",
   "base-uri 'self'",

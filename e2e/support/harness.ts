@@ -28,7 +28,7 @@ export function totp(secret: string, nowMs = Date.now()): string {
 type Env = { url: string; anon: string; service: string };
 let cached: Env | undefined;
 /** Local keys come from `supabase status` at run time (or E2E_* variables); nothing is committed. */
-function localEnv(): Env {
+export function localEnv(): Env {
   if (cached) return cached;
   const e = process.env;
   if (e.E2E_SUPABASE_URL && e.E2E_SUPABASE_ANON_KEY && e.E2E_SUPABASE_SERVICE_KEY) {
