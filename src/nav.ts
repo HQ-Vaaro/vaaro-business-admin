@@ -1,5 +1,7 @@
 import { hasAny } from "./auth/gate";
+import { bookings } from "./strings/bookings";
 import { ops } from "./strings/ops";
+import { ratings } from "./strings/ratings";
 import { settings } from "./strings/settings";
 import { shell } from "./strings/shell";
 
@@ -14,6 +16,8 @@ export const NAV: NavItem[] = [
   { href: "/salons", label: shell.nav.salons, anyOf: ["salon_search", "salon_review"] },
   { href: "/customers", label: shell.nav.customers, anyOf: ["customer_lookup"] },
   { href: "/privacy", label: shell.nav.privacy, anyOf: ["privacy_requests"] },
+  { href: "/bookings", label: bookings.nav, anyOf: ["booking_timeline"] },
+  { href: "/ratings", label: ratings.nav, anyOf: ["rating_moderation"] },
   { href: "/audit", label: shell.nav.audit, anyOf: ["audit_view"] },
   // Settings: every admin role may look (read-only rows); an empty list means "any admin". shortcut: no settings_view capability row exists, add one with the next migration.
   { href: "/settings", label: settings.nav, anyOf: [] },

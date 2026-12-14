@@ -300,4 +300,34 @@ export async function assignAreaCity(c: AdminClient, area: string, city: string,
 /** Adds an area row for every live salon area not yet listed; returns how many were added. */
 export async function syncAreas(c: AdminClient, reason: string): Promise<number> {
   return (await call(c.rpc("admin_sync_areas", { p_reason: reason }))) ?? 0;
+
+// ---------- booking lookup and ratings moderation (migrations …57, …58) ----------
+export type BookingRow = Ret<"admin_find_bookings">[number];
+/** `admin_booking_timeline()` result (jsonb). `customer` is null for ops; the phone is masked (DA-03). Walk-in and phone bookings are never returned (DA-12). */
+export type BookingTimeline = {
+  booking: { id: string; salon_id: string; salon_name: string; service: string | null; price_paise: number; status: string; source: string; entry: string | null; slot_ist: string; customer: string | null; phone: string | null };
+  events: { from_status: string | null; to_status: string; actor: "customer" | "salon_staff" | "admin" | "system"; channel: string | null; reason: string | null; suggested_ist: string | null; at_ist: string }[];
+  messages: { template: string; status: string; at_ist: string }[];
+};
+export type BookingFilter = { q?: string | null; from?: string | null; to?: string | null; status?: string | null; salon?: string | null; after?: string | null; limit?: number };
+
+/** Newest slot first; `after` = the last row's slot_start. `q` is a booking id or its first 8 characters (never a phone or name). */
+export async function findBookings(c: AdminClient, f: BookingFilter = {}): Promise<BookingRow[]> {
+  return (await call(c.rpc("admin_find_bookings", {
+    p_q: f.q ?? "", p_from: opt(f.from), p_to: opt(f.to), p_status: opt(f.status), p_salon: opt(f.salon), p_after: opt(f.after), p_limit: f.limit ?? 25,
+  }))) ?? [];
+}
+/** Opening a timeline writes a `booking_opened` audit row (ADM-03). */
+export async function bookingTimeline(c: AdminClient, booking: string): Promise<BookingTimeline> {
+  return found((await call(c.rpc("admin_booking_timeline", { p_booking: booking }))) as BookingTimeline | null);
+}
+
+export type RatingsQueueRow = Ret<"admin_ratings_queue">[number];
+/** 'flagged': salons to review (max 50, no paging). 'salon': one salon's newest ratings, hidden ones included; `after` = the last rated_at. */
+export async function ratingsQueue(c: AdminClient, o: { filter: "flagged" | "salon"; salon?: string | null; after?: string | null; limit?: number }): Promise<RatingsQueueRow[]> {
+  return (await call(c.rpc("admin_ratings_queue", { p_filter: o.filter, p_salon: opt(o.salon), p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+/** support / super_admin, fresh second factor, reason 1 to 500 characters. */
+export async function setRatingHidden(c: AdminClient, rating: string, hidden: boolean, reason: string): Promise<void> {
+  await call(c.rpc("admin_set_rating_hidden", { p_rating: rating, p_hidden: hidden, p_reason: reason }));
 }

@@ -17,13 +17,13 @@ describe("nav (a link is never the control; the database still refuses)", () => 
     expect(labels(OPS)).not.toEqual(expect.arrayContaining(["Customers"]));
   });
   it("support sees Customers and Privacy requests", () => {
-    expect(labels(SUPPORT)).toEqual(expect.arrayContaining(["Customers", "Privacy requests"]));
+    expect(labels(SUPPORT)).toEqual(expect.arrayContaining(["Customers", "Privacy requests", "Bookings", "Ratings"]));
   });
   it("finance sees only the read pages", () => {
-    expect(byOrder(["Approval queue", "Salons", "Customers", "Privacy requests", "Audit log"])(["shadow_fee_analytics"])).toEqual([]);
+    expect(byOrder(["Approval queue", "Salons", "Customers", "Privacy requests", "Bookings", "Ratings", "Audit log"])(["shadow_fee_analytics"])).toEqual([]);
     expect(labels(["shadow_fee_analytics"])).toEqual(expect.arrayContaining(READ));
   });
   it("super admin sees all", () => {
-    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(expect.arrayContaining(["Approval queue", "Salons", "Customers", "Privacy requests", "Audit log", ...READ]));
+    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(expect.arrayContaining(["Approval queue", "Salons", "Customers", "Privacy requests", "Bookings", "Ratings", "Audit log", ...READ]));
   });
 });
