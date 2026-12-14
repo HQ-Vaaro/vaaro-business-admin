@@ -271,4 +271,33 @@ export async function setSetting(c: AdminClient, key: string, value: SettingValu
 }
 export async function rollbackSetting(c: AdminClient, historyId: number, reason: string): Promise<SettingOutcome> {
   return settingOutcome(await call(c.rpc("admin_rollback_setting", { p_history_id: historyId, p_reason: reason })));
+
+// ---------- templates, cities, areas (migration …61, Task 21) ----------
+export type TemplateRow = Ret<"admin_templates_list">[number];
+export type CityRow = Ret<"admin_cities_list">[number];
+export const TEMPLATE_STATUSES = ["draft", "submitted", "approved", "rejected", "paused"] as const;
+export type TemplateStatus = (typeof TEMPLATE_STATUSES)[number];
+
+export async function templatesList(c: AdminClient): Promise<TemplateRow[]> {
+  return (await call(c.rpc("admin_templates_list"))) ?? [];
+}
+/** super_admin only. When all three languages become approved the server releases held messages. */
+export async function setTemplateStatus(c: AdminClient, key: string, language: string, status: TemplateStatus, reason: string): Promise<void> {
+  await call(c.rpc("admin_set_template_status", { p_key: key, p_language: language, p_status: status, p_reason: reason }));
+}
+export async function citiesList(c: AdminClient): Promise<CityRow[]> {
+  return (await call(c.rpc("admin_cities_list"))) ?? [];
+}
+export async function addCity(c: AdminClient, name: string, state: string, reason: string): Promise<string> {
+  return found(await call(c.rpc("admin_add_city", { p_name: name, p_state: state, p_reason: reason })));
+}
+export async function setCityActive(c: AdminClient, city: string, active: boolean, reason: string): Promise<void> {
+  await call(c.rpc("admin_set_city_active", { p_city: city, p_active: active, p_reason: reason }));
+}
+export async function assignAreaCity(c: AdminClient, area: string, city: string, reason: string): Promise<void> {
+  await call(c.rpc("admin_assign_area_city", { p_area: area, p_city: city, p_reason: reason }));
+}
+/** Adds an area row for every live salon area not yet listed; returns how many were added. */
+export async function syncAreas(c: AdminClient, reason: string): Promise<number> {
+  return (await call(c.rpc("admin_sync_areas", { p_reason: reason }))) ?? 0;
 }

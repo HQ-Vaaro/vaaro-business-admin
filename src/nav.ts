@@ -1,8 +1,12 @@
 import { hasAny } from "./auth/gate";
+import { ops } from "./strings/ops";
 import { settings } from "./strings/settings";
 import { shell } from "./strings/shell";
 
 export type NavItem = { href: string; label: string; anyOf: string[] };
+
+/** Pages every admin role may read: each role holds at least one of these capabilities (migration …53). */
+const ANY_ADMIN = ["admin_manage", "city_manage", "booking_timeline", "shadow_fee_analytics"];
 
 /** The single nav list. Later tasks append one line each, in their own PR. */
 export const NAV: NavItem[] = [
@@ -13,6 +17,9 @@ export const NAV: NavItem[] = [
   { href: "/audit", label: shell.nav.audit, anyOf: ["audit_view"] },
   // Settings: every admin role may look (read-only rows); an empty list means "any admin". shortcut: no settings_view capability row exists, add one with the next migration.
   { href: "/settings", label: settings.nav, anyOf: [] },
+  { href: "/templates", label: ops.nav.templates, anyOf: ANY_ADMIN },
+  { href: "/cities", label: ops.nav.cities, anyOf: ANY_ADMIN },
+  { href: "/flags", label: ops.nav.flags, anyOf: ANY_ADMIN },
 ];
 
 export const visibleNav = (caps: string[]) => NAV.filter((n) => n.anyOf.length === 0 || hasAny(caps, n.anyOf));

@@ -5,6 +5,8 @@ import {
   dpdpApproveErasure, dpdpExecuteErasure, dpdpExport, dpdpQueue, dpdpUpdate,
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
   rollbackSetting, setSetting, settingHistory, settingsList,
+
+  addCity, assignAreaCity, citiesList, setCityActive, setTemplateStatus, syncAreas, templatesList,
 } from "./admin-client";
 
 // The app's real browser client must be accepted as an AdminClient (compile-time check only).
@@ -270,5 +272,31 @@ describe("settings wrappers", () => {
     expect(g.rpc).toHaveBeenCalledWith("admin_setting_history", { p_key: "k", p_after: 12, p_limit: 25 });
     const h = fake({ data: null });
     expect(await settingsList(h.c)).toEqual([]);
+
+describe("templates, cities, areas wrappers (Task 21)", () => {
+  it("ADM-06: setTemplateStatus sends key, language, status and reason, nothing about who", async () => {
+    const { c, rpc } = fake();
+    await setTemplateStatus(c, "otp", "gu", "approved", "Meta shows approved");
+    expect(rpc).toHaveBeenCalledWith("admin_set_template_status", { p_key: "otp", p_language: "gu", p_status: "approved", p_reason: "Meta shows approved" });
+  });
+  it("lists come back as arrays, empty when the server returns null", async () => {
+    expect(await templatesList(fake().c)).toEqual([]);
+    expect(await citiesList(fake({ data: [{ kind: "city" }] }).c)).toEqual([{ kind: "city" }]);
+  });
+  it("ADM-11: city writes send reasons; syncAreas returns the count; addCity needs a result", async () => {
+    const { c, rpc } = fake({ data: UUID });
+    expect(await addCity(c, "Ahmedabad", "Gujarat", "second city")).toBe(UUID);
+    await setCityActive(c, UUID, false, "paused");
+    await assignAreaCity(c, UUID, UUID, "tidy");
+    expect(rpc).toHaveBeenCalledWith("admin_add_city", { p_name: "Ahmedabad", p_state: "Gujarat", p_reason: "second city" });
+    expect(rpc).toHaveBeenCalledWith("admin_set_city_active", { p_city: UUID, p_active: false, p_reason: "paused" });
+    expect(rpc).toHaveBeenCalledWith("admin_assign_area_city", { p_area: UUID, p_city: UUID, p_reason: "tidy" });
+    expect(await syncAreas(fake({ data: 3 }).c, "new areas")).toBe(3);
+    expect(await code(addCity(fake({ data: null }).c, "x", "y", "z"))).toBe("not_found");
+  });
+  it("needs_stepup and not_allowed surface as AdminError on every write", async () => {
+    const error = { code: "42501", message: "needs_stepup" };
+    expect(await code(setCityActive(fake({ error }).c, UUID, true, "x"))).toBe("needs_stepup");
+    expect(await code(syncAreas(fake({ error: { code: "42501", message: "not allowed" } }).c, "x"))).toBe("not_allowed");
   });
 });
