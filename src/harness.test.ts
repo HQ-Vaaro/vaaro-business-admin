@@ -15,7 +15,7 @@ describe("harness guard", () => {
 
 describe("totp (RFC 6238, SHA-1)", () => {
   // RFC 6238 appendix B: secret "12345678901234567890", T=59 s → 94287082 (8 digits) → 287082 at 6 digits.
-  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ";
+  const secret = "GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ"; // gitleaks:allow (public RFC 6238 test vector, not a secret)
   it("matches the RFC test vector", () => expect(totp(secret, 59_000)).toBe("287082"));
   it("matches a second RFC vector", () => expect(totp(secret, 1_111_111_109_000)).toBe("081804"));
 });
