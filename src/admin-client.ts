@@ -196,3 +196,50 @@ export async function auditVerify(c: AdminClient): Promise<{ ok: boolean; broken
   if (!row) throw new AdminError("unknown");
   return row;
 }
+
+// ---------- privacy requests, DPDP (migration …59, Edge Function admin-dpdp-export; support and super_admin) ----------
+export type DpdpRow = Ret<"admin_dpdp_queue">[number];
+
+/** Oldest first. `status` null = open and in progress; keyset by id: pass the last row's id as `after`. */
+export async function dpdpQueue(c: AdminClient, o: { status?: string | null; after?: string | null; limit?: number } = {}): Promise<DpdpRow[]> {
+  return (await call(c.rpc("admin_dpdp_queue", { p_status: opt(o.status), p_after: opt(o.after), p_limit: o.limit ?? 25 }))) ?? [];
+}
+/** open → in_progress or rejected; in_progress → done or rejected. A note is required to reject. An erasure is closed only by executing it. */
+export async function dpdpUpdate(c: AdminClient, request: string, status: "in_progress" | "done" | "rejected", note: string | null): Promise<void> {
+  await call(c.rpc("admin_dpdp_update", { p_request: request, p_status: status, p_note: opt(note) }));
+}
+/** Super admin only, fresh second factor, reason required. */
+export async function dpdpApproveErasure(c: AdminClient, request: string, reason: string): Promise<void> {
+  await call(c.rpc("admin_dpdp_approve_erasure", { p_request: request, p_reason: reason }));
+}
+/** Needs an approved erasure and a fresh second factor; the login stops working in the same transaction. */
+export async function dpdpExecuteErasure(c: AdminClient, request: string): Promise<void> {
+  await call(c.rpc("admin_dpdp_execute_erasure", { p_request: request }));
+}
+
+/** Edge Function `admin-dpdp-export` (DPDP-04): a signed link valid 7 days. The link is returned once and never stored. */
+export type DpdpExport = { url: string; expires_in: number };
+
+export async function dpdpExport(c: AdminClient, requestId: string, reason: string): Promise<DpdpExport> {
+  const token = (await c.auth.getSession().catch(() => null))?.data.session?.access_token;
+  if (!token) throw new AdminError("not_allowed");
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), TIMEOUT_MS);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/admin-dpdp-export`, {
+      method: "POST",
+      headers: { authorization: `Bearer ${token}`, apikey: SUPABASE_ANON_KEY, "content-type": "application/json" },
+      body: JSON.stringify({ request_id: requestId, reason }),
+      signal: ctl.signal,
+      cache: "no-store",
+    });
+    const body = (await res.json().catch(() => ({}))) as Partial<DpdpExport> & { error?: string };
+    if (res.ok && body.url) return { url: body.url, expires_in: body.expires_in ?? 7 * 24 * 3600 };
+    throw new AdminError(proofStatusCode(res.status, body.error)); // 401/403/404/409/429/400 mean the same as for the proof link
+  } catch (e) {
+    if (e instanceof AdminError) throw e;
+    throw e instanceof DOMException && e.name === "AbortError" ? new AdminError("timeout") : toAdminError(e);
+  } finally {
+    clearTimeout(timer);
+  }
+}

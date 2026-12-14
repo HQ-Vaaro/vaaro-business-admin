@@ -8,6 +8,7 @@ export const NAV: NavItem[] = [
   { href: "/queue", label: shell.nav.review, anyOf: ["salon_review"] },
   { href: "/salons", label: shell.nav.salons, anyOf: ["salon_search", "salon_review"] },
   { href: "/customers", label: shell.nav.customers, anyOf: ["customer_lookup"] },
+  { href: "/privacy", label: shell.nav.privacy, anyOf: ["privacy_requests"] },
   { href: "/audit", label: shell.nav.audit, anyOf: ["audit_view"] },
 ];
 

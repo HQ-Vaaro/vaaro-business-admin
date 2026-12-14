@@ -10,13 +10,13 @@ describe("nav (a link is never the control; the database still refuses)", () => 
   it("ops sees queue and salons but no Audit log or Customers", () => {
     expect(labels(OPS)).toEqual(["Approval queue", "Salons"]);
   });
-  it("support sees Customers only", () => {
-    expect(labels(SUPPORT)).toEqual(["Customers"]);
+  it("support sees Customers and Privacy requests", () => {
+    expect(labels(SUPPORT)).toEqual(["Customers", "Privacy requests"]);
   });
   it("finance sees none of Slice 1's pages", () => {
     expect(labels(["shadow_fee_analytics"])).toEqual([]);
   });
-  it("super admin sees all four", () => {
-    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(["Approval queue", "Salons", "Customers", "Audit log"]);
+  it("super admin sees all five", () => {
+    expect(labels([...OPS, ...SUPPORT, "audit_view", "admin_manage"])).toEqual(["Approval queue", "Salons", "Customers", "Privacy requests", "Audit log"]);
   });
 });

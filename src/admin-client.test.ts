@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { browserClient } from "./supabase/browser";
 import {
   AdminError, adminMe, auditLog, auditVerify, customerDetail, proofLink, revealPhone, reviewQueue, reviewSalon,
+  dpdpApproveErasure, dpdpExecuteErasure, dpdpExport, dpdpQueue, dpdpUpdate,
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
 } from "./admin-client";
 
@@ -191,5 +192,54 @@ describe("proofLink (Edge Function admin-proof-link)", () => {
   it("a rejected fetch is network", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await code(proofLink(fake().c, UUID))).toBe("network");
+  });
+});
+
+describe("privacy requests (DPDP wrappers)", () => {
+  it("maps arguments to the exact SQL parameter names and sends no actor", async () => {
+    const { c, rpc } = fake({ data: [] });
+    await dpdpQueue(c, { status: "done" });
+    expect(rpc).toHaveBeenLastCalledWith("admin_dpdp_queue", { p_status: "done", p_after: null, p_limit: 25 });
+    await dpdpUpdate(c, UUID, "rejected", "cannot verify");
+    expect(rpc).toHaveBeenLastCalledWith("admin_dpdp_update", { p_request: UUID, p_status: "rejected", p_note: "cannot verify" });
+    await dpdpApproveErasure(c, UUID, "identity checked");
+    expect(rpc).toHaveBeenLastCalledWith("admin_dpdp_approve_erasure", { p_request: UUID, p_reason: "identity checked" });
+    await dpdpExecuteErasure(c, UUID);
+    expect(rpc).toHaveBeenLastCalledWith("admin_dpdp_execute_erasure", { p_request: UUID });
+    for (const [, args] of rpc.mock.calls) expect(Object.keys(args ?? {}).filter((k) => /source|role|actor|user/i.test(k))).toEqual([]);
+  });
+
+  it("DPDP-05: approve surfaces needs_stepup and not_allowed", async () => {
+    expect(await code(dpdpApproveErasure(fake({ error: { code: "42501", message: "needs_stepup" } }).c, UUID, "r"))).toBe("needs_stepup");
+    expect(await code(dpdpApproveErasure(fake({ error: { code: "42501", message: "not allowed" } }).c, UUID, "r"))).toBe("not_allowed");
+  });
+
+  it("DPDP-04: dpdpExport POSTs request_id and reason with the session token", async () => {
+    const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ url: "https://x/f", expires_in: 604800 }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    expect(await dpdpExport(fake().c, UUID, "helpline")).toEqual({ url: "https://x/f", expires_in: 604800 });
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/functions\/v1\/admin-dpdp-export$/);
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer jwt-1");
+    expect(JSON.parse(init.body as string)).toEqual({ request_id: UUID, reason: "helpline" });
+  });
+
+  it("DPDP-04: the Edge Function's refusals map to codes (429 second export, 403 step-up, 409, 502)", async () => {
+    const run = async (status: number, error: string) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error }), { status })));
+      return code(dpdpExport(fake().c, UUID, "r"));
+    };
+    expect(await run(429, "an export was already made")).toBe("rate_limited");
+    expect(await run(403, "step-up required")).toBe("needs_stepup");
+    expect(await run(403, "not allowed")).toBe("not_allowed");
+    expect(await run(409, "this request cannot be exported")).toBe("conflict");
+    expect(await run(502, "could not create the export")).toBe("unknown");
+  });
+
+  it("dpdpExport without a session is refused before any request", async () => {
+    const f = vi.fn();
+    vi.stubGlobal("fetch", f);
+    expect(await code(dpdpExport(fake({}, null).c, UUID, "r"))).toBe("not_allowed");
+    expect(f).not.toHaveBeenCalled();
   });
 });
