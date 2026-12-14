@@ -3,11 +3,9 @@ import type { browserClient } from "./supabase/browser";
 import {
   AdminError, adminMe, auditLog, auditVerify, customerDetail, proofLink, revealPhone, reviewQueue, reviewSalon,
   dpdpApproveErasure, dpdpExecuteErasure, dpdpExport, dpdpQueue, dpdpUpdate,
-
-  AdminError, adminMe, auditLog, auditVerify, bookingTimeline, customerDetail, findBookings, ratingsQueue, setRatingHidden, proofLink, revealPhone, reviewQueue, reviewSalon,
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
   rollbackSetting, setSetting, settingHistory, settingsList,
-
+  bookingTimeline, findBookings, ratingsQueue, setRatingHidden,
   addCity, assignAreaCity, citiesList, setCityActive, setTemplateStatus, syncAreas, templatesList,
 } from "./admin-client";
 
@@ -246,6 +244,8 @@ describe("privacy requests (DPDP wrappers)", () => {
     vi.stubGlobal("fetch", f);
     expect(await code(dpdpExport(fake({}, null).c, UUID, "r"))).toBe("not_allowed");
     expect(f).not.toHaveBeenCalled();
+  });
+});
 
 // ---------- settings editor (Task 20) ----------
 describe("settings wrappers", () => {
@@ -274,6 +274,8 @@ describe("settings wrappers", () => {
     expect(g.rpc).toHaveBeenCalledWith("admin_setting_history", { p_key: "k", p_after: 12, p_limit: 25 });
     const h = fake({ data: null });
     expect(await settingsList(h.c)).toEqual([]);
+  });
+});
 
 describe("templates, cities, areas wrappers (Task 21)", () => {
   it("ADM-06: setTemplateStatus sends key, language, status and reason, nothing about who", async () => {
@@ -300,6 +302,8 @@ describe("templates, cities, areas wrappers (Task 21)", () => {
     const error = { code: "42501", message: "needs_stepup" };
     expect(await code(setCityActive(fake({ error }).c, UUID, true, "x"))).toBe("needs_stepup");
     expect(await code(syncAreas(fake({ error: { code: "42501", message: "not allowed" } }).c, "x"))).toBe("not_allowed");
+  });
+});
 
 describe("booking lookup and ratings wrappers (migrations 57, 58)", () => {
   it("ADM-03: findBookings sends nulls for blank filters and never a phone or role", async () => {

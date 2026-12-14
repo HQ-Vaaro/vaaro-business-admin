@@ -243,6 +243,7 @@ export async function dpdpExport(c: AdminClient, requestId: string, reason: stri
   } finally {
     clearTimeout(timer);
   }
+}
 
 // ---------- settings editor (migration …60) ----------
 export type SettingRow = Ret<"admin_settings_list">[number];
@@ -271,6 +272,7 @@ export async function setSetting(c: AdminClient, key: string, value: SettingValu
 }
 export async function rollbackSetting(c: AdminClient, historyId: number, reason: string): Promise<SettingOutcome> {
   return settingOutcome(await call(c.rpc("admin_rollback_setting", { p_history_id: historyId, p_reason: reason })));
+}
 
 // ---------- templates, cities, areas (migration …61, Task 21) ----------
 export type TemplateRow = Ret<"admin_templates_list">[number];
@@ -300,6 +302,7 @@ export async function assignAreaCity(c: AdminClient, area: string, city: string,
 /** Adds an area row for every live salon area not yet listed; returns how many were added. */
 export async function syncAreas(c: AdminClient, reason: string): Promise<number> {
   return (await call(c.rpc("admin_sync_areas", { p_reason: reason }))) ?? 0;
+}
 
 // ---------- booking lookup and ratings moderation (migrations …57, …58) ----------
 export type BookingRow = Ret<"admin_find_bookings">[number];
