@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { browserClient } from "./supabase/browser";
 import {
-  AdminError, adminMe, auditLog, auditVerify, customerDetail, proofLink, revealPhone, reviewQueue, reviewSalon,
+  AdminError, adminMe, auditLog, auditVerify, bookingTimeline, customerDetail, findBookings, ratingsQueue, setRatingHidden, proofLink, revealPhone, reviewQueue, reviewSalon,
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
 } from "./admin-client";
 
@@ -191,5 +191,36 @@ describe("proofLink (Edge Function admin-proof-link)", () => {
   it("a rejected fetch is network", async () => {
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
     expect(await code(proofLink(fake().c, UUID))).toBe("network");
+  });
+});
+
+describe("booking lookup and ratings wrappers (migrations 57, 58)", () => {
+  it("ADM-03: findBookings sends nulls for blank filters and never a phone or role", async () => {
+    const { c, rpc } = fake({ data: [{ id: UUID }] });
+    expect(await findBookings(c, { q: "1111", status: "done" })).toHaveLength(1);
+    expect(rpc).toHaveBeenCalledWith("admin_find_bookings", { p_q: "1111", p_from: null, p_to: null, p_status: "done", p_salon: null, p_after: null, p_limit: 25 });
+  });
+  it("findBookings returns [] for null data", async () => {
+    expect(await findBookings(fake().c)).toEqual([]);
+  });
+  it("ADM-03: bookingTimeline returns the jsonb and maps a missing booking to not_found", async () => {
+    const t = { booking: { id: UUID }, events: [], messages: [] };
+    const { c, rpc } = fake({ data: t });
+    expect(await bookingTimeline(c, UUID)).toBe(t);
+    expect(rpc).toHaveBeenCalledWith("admin_booking_timeline", { p_booking: UUID });
+    expect(await code(bookingTimeline(fake({ error: { code: "P0002", message: "booking not found" } }).c, UUID))).toBe("not_found");
+    expect(await code(bookingTimeline(fake().c, UUID))).toBe("not_found");
+  });
+  it("ratingsQueue passes the filter, salon and cursor", async () => {
+    const { c, rpc } = fake({ data: [] });
+    await ratingsQueue(c, { filter: "salon", salon: UUID, after: "2026-12-01T00:00:00Z" });
+    expect(rpc).toHaveBeenCalledWith("admin_ratings_queue", { p_filter: "salon", p_salon: UUID, p_after: "2026-12-01T00:00:00Z", p_limit: 25 });
+  });
+  it("RAT-08: setRatingHidden sends the reason; needs_stepup and already-in-state are mapped", async () => {
+    const { c, rpc } = fake();
+    await setRatingHidden(c, UUID, true, "abusive");
+    expect(rpc).toHaveBeenCalledWith("admin_set_rating_hidden", { p_rating: UUID, p_hidden: true, p_reason: "abusive" });
+    expect(await code(setRatingHidden(fake({ error: { code: "42501", message: "needs_stepup" } }).c, UUID, true, "x"))).toBe("needs_stepup");
+    expect(await code(setRatingHidden(fake({ error: { code: "P0001", message: "rating is already in that state" } }).c, UUID, true, "x"))).toBe("conflict");
   });
 });

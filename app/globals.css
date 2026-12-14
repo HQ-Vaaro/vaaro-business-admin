@@ -49,3 +49,7 @@ dialog.wide { max-width: 560px; width: 90vw; }
 object.proof-file { height: 420px; }
 .plainlist { list-style: none; padding: 0; margin: 0; }
 .plainlist li { margin-bottom: 12px; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 16px; align-items: end; }
+.filters p { grid-column: 1 / -1; }
+.timeline { list-style: none; margin: 0; padding: 0 0 0 16px; border-left: 3px solid var(--line); }
+.timeline li { margin: 0 0 14px; padding-left: 12px; }
