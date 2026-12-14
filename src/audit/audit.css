@@ -1,0 +1,10 @@
+.audit { max-width: none; }
+.audit input, .audit select { font: inherit; padding: 6px 8px; border: 1px solid #767676; border-radius: 6px; letter-spacing: normal; width: 100%; }
+.audit fieldset { border: 1px solid var(--line); border-radius: 8px; background: #fff; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0 12px; }
+.audit .row-actions { display: flex; gap: 12px; align-items: center; margin: 12px 0; flex-wrap: wrap; }
+.audit table { border-collapse: collapse; width: 100%; background: #fff; font-size: 14px; }
+.audit caption { text-align: left; font-weight: 600; padding: 8px 0; }
+.audit th, .audit td { border-bottom: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
+.audit .banner { padding: 8px 12px; border-radius: 6px; margin: 8px 0; border: 1px solid var(--line); background: #fff; }
+.audit .banner.bad { border-color: #9b1c1c; color: #9b1c1c; font-weight: 700; background: #fdeeee; }
+.audit .pager { display: flex; justify-content: space-between; margin: 12px 0; }
