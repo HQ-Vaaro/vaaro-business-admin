@@ -72,7 +72,7 @@ test("ADM-05: invalid input is blocked in the page and by the server; a good cha
   const s = await as(context, "super_admin");
   const start = await current();
   await page.goto("/settings");
-  await expect(row(page, LABEL).getByText(String(start))).toBeVisible();
+  await expect(row(page, LABEL).getByText(String(start)).first()).toBeVisible();
   await expect(row(page, LABEL).getByText("Not changed since launch").or(row(page, LABEL).getByText(/IST/))).toBeVisible();
   await row(page, LABEL).getByRole("button", { name: /^Edit/ }).click();
   const dlg = page.getByRole("dialog");
@@ -140,8 +140,10 @@ test("ADM-05: two tabs editing the same value: the second save says changed by s
   await save(page, start + 1);
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   await save(other, start + 2);
-  await expect(other.getByRole("alert")).toContainText("changed by someone else");
-  await expect(other.getByRole("alert").getByRole("button", { name: "Reload" })).toBeVisible();
+  // the dialog's own alert, not the Next.js route announcer (also role=alert)
+  const alert = other.getByRole("dialog").getByRole("alert");
+  await expect(alert).toContainText("changed by someone else");
+  await expect(alert.getByRole("button", { name: "Reload" })).toBeVisible();
   expect(await current()).toBe(start + 1); // the second save did not overwrite
   await other.getByRole("button", { name: "Reload" }).click();
   await expect(row(other, LABEL).getByText(`${start + 1} minutes`)).toBeVisible();

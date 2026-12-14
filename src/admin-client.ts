@@ -315,9 +315,10 @@ export type BookingTimeline = {
 export type BookingFilter = { q?: string | null; from?: string | null; to?: string | null; status?: string | null; salon?: string | null; after?: string | null; limit?: number };
 
 /** Newest slot first; `after` = the last row's slot_start. `q` is a booking id or its first 8 characters (never a phone or name). */
+// The filter form sends "" for an empty field; a date or uuid parameter needs null.
 export async function findBookings(c: AdminClient, f: BookingFilter = {}): Promise<BookingRow[]> {
   return (await call(c.rpc("admin_find_bookings", {
-    p_q: f.q ?? "", p_from: opt(f.from), p_to: opt(f.to), p_status: opt(f.status), p_salon: opt(f.salon), p_after: opt(f.after), p_limit: f.limit ?? 25,
+    p_q: f.q ?? "", p_from: opt(f.from || null), p_to: opt(f.to || null), p_status: opt(f.status || null), p_salon: opt(f.salon || null), p_after: opt(f.after || null), p_limit: f.limit ?? 25,
   }))) ?? [];
 }
 /** Opening a timeline writes a `booking_opened` audit row (ADM-03). */
