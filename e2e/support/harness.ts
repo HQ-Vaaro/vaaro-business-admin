@@ -1,4 +1,4 @@
-// Local-only test harness: Playwright cannot do a real Google sign-in, so it seeds users on the LOCAL Supabase stack,
+// Local-only test harness: Playwright cannot type a real TOTP code from an authenticator app, so it seeds users on the LOCAL Supabase stack,
 // enrols TOTP through the API and writes the resulting session cookies into the browser context.
 import { createHmac, randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
@@ -50,7 +50,7 @@ export async function purgeUser(admin: Admin, id: string): Promise<void> {
   // the database refuses to null an erasure approver, so the test request it approved goes with it
   await admin.from("dpdp_requests").delete().eq("erasure_approved_by", id);
   await admin.from("walk_ins").delete().eq("created_by", id);
-  const { error } = await admin.auth.admin.deleteUser(id);
+  const { error } = await retry(() => admin.auth.admin.deleteUser(id));
   if (error && !(await isLastSuper(admin, id))) throw error;
 }
 async function isLastSuper(admin: Admin, id: string): Promise<boolean> {
@@ -60,50 +60,65 @@ async function isLastSuper(admin: Admin, id: string): Promise<boolean> {
 
 export type Seed = {
   role: "super_admin" | "ops" | "support" | "finance" | null;
-  provider?: "google" | "phone"; // default google
+  provider?: "email" | "phone"; // default email (TE-19)
+  mustChange?: boolean; // temporary password not yet changed (profiles.must_change_password); default false
   aal: "aal1" | "aal2";
   enrolled?: boolean; // aal1 users may still have a verified factor (they are asked to verify); default true for aal2
 };
 
-/** Creates a user, signs in, optionally enrols + verifies TOTP, and puts the session in `context`. Returns the TOTP secret and a cleanup. */
+/** The local Auth service now and then answers "timed out, please retry" (504) under load; retry a call a few times. */
+async function retry<T extends { error: { name?: string; status?: number } | null }>(f: () => Promise<T>): Promise<T> {
+  for (let i = 0; ; i++) {
+    const r = await f();
+    if (!r.error || i >= 5 || !(r.error.name === "AuthRetryableFetchError" || r.error.status === 504)) return r;
+    await new Promise((res) => setTimeout(res, 2000));
+  }
+}
+
+/** Creates a user, signs in, optionally enrols + verifies TOTP, and puts the session in `context`. Returns the password, TOTP secret and a cleanup. */
 export async function signInAs(context: BrowserContext, seed: Seed, baseURL = "http://localhost:3200") {
   const { url, anon, service } = localEnv();
   const admin = createClient(url, service, { auth: { persistSession: false } });
   const email = `e2e-${randomUUID()}@example.test`;
   const password = randomUUID();
-  const provider = seed.provider ?? "google";
-  const created = await admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { provider, providers: [provider] } });
+  const provider = seed.provider ?? "email";
+  const created = await retry(() => admin.auth.admin.createUser({ email, password, email_confirm: true, app_metadata: { provider, providers: [provider] } }));
   if (created.error) throw created.error;
   const id = created.data.user.id;
-  const prof = await admin.from("profiles").upsert({ id, full_name: `E2E ${seed.role ?? "nobody"}`, admin_role: seed.role });
-  if (prof.error) throw prof.error;
+  try {
+    const prof = await admin.from("profiles").upsert({ id, full_name: `E2E ${seed.role ?? "nobody"}`, admin_role: seed.role, must_change_password: seed.mustChange ?? false });
+    if (prof.error) throw prof.error;
 
-  const jar = new Map<string, string>();
-  const client = () =>
-    createServerClient(url, anon, {
-      auth: { persistSession: true, autoRefreshToken: false },
-      cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: (l) => l.forEach((c) => jar.set(c.name, c.value)) },
-    });
+    const jar = new Map<string, string>();
+    const client = () =>
+      createServerClient(url, anon, {
+        auth: { persistSession: true, autoRefreshToken: false },
+        cookies: { getAll: () => [...jar].map(([name, value]) => ({ name, value })), setAll: (l) => l.forEach((c) => jar.set(c.name, c.value)) },
+      });
 
-  let secret = "";
-  const first = client();
-  const login = await first.auth.signInWithPassword({ email, password });
-  if (login.error) throw login.error;
-  if (seed.aal === "aal2" || seed.enrolled) {
-    const enrol = await first.auth.mfa.enroll({ factorType: "totp" });
-    if (enrol.error) throw enrol.error;
-    secret = enrol.data.totp.secret;
-    const ch = await first.auth.mfa.challenge({ factorId: enrol.data.id });
-    if (ch.error) throw ch.error;
-    const ver = await first.auth.mfa.verify({ factorId: enrol.data.id, challengeId: ch.data.id, code: totp(secret) });
-    if (ver.error) throw ver.error;
-    if (seed.aal === "aal1") {
-      // a fresh password sign-in is aal1 again, but the verified factor stays
-      jar.clear();
-      const again = await client().auth.signInWithPassword({ email, password });
-      if (again.error) throw again.error;
+    let secret = "";
+    const first = client();
+    const login = await retry(() => first.auth.signInWithPassword({ email, password }));
+    if (login.error) throw login.error;
+    if (seed.aal === "aal2" || seed.enrolled) {
+      const enrol = await retry(() => first.auth.mfa.enroll({ factorType: "totp" }));
+      if (enrol.error) throw enrol.error;
+      secret = enrol.data.totp.secret;
+      const ch = await retry(() => first.auth.mfa.challenge({ factorId: enrol.data.id }));
+      if (ch.error) throw ch.error;
+      const ver = await first.auth.mfa.verify({ factorId: enrol.data.id, challengeId: ch.data.id, code: totp(secret) });
+      if (ver.error) throw ver.error;
+      if (seed.aal === "aal1") {
+        // a fresh password sign-in is aal1 again, but the verified factor stays
+        jar.clear();
+        const again = await client().auth.signInWithPassword({ email, password });
+        if (again.error) throw again.error;
+      }
     }
+    await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: baseURL })));
+    return { email, password, secret, userId: id, cleanup: () => purgeUser(admin, id) };
+  } catch (e) {
+    await purgeUser(admin, id).catch(() => {}); // a half-seeded user (for example a super admin) would block later specs
+    throw e;
   }
-  await context.addCookies([...jar].map(([name, value]) => ({ name, value, url: baseURL })));
-  return { email, secret, userId: id, cleanup: () => purgeUser(admin, id) };
 }

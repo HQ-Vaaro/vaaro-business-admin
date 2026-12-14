@@ -1,4 +1,5 @@
 import { hasAny } from "./auth/gate";
+import { admins } from "./strings/admins";
 import { bookings } from "./strings/bookings";
 import { ops } from "./strings/ops";
 import { ratings } from "./strings/ratings";
@@ -18,6 +19,7 @@ export const NAV: NavItem[] = [
   { href: "/privacy", label: shell.nav.privacy, anyOf: ["privacy_requests"] },
   { href: "/bookings", label: bookings.nav, anyOf: ["booking_timeline"] },
   { href: "/ratings", label: ratings.nav, anyOf: ["rating_moderation"] },
+  { href: "/admins", label: admins.nav, anyOf: ["admin_manage"] }, // rule: TE-19 super admin only
   { href: "/audit", label: shell.nav.audit, anyOf: ["audit_view"] },
   // Settings: every admin role may look (read-only rows); an empty list means "any admin". shortcut: no settings_view capability row exists, add one with the next migration.
   { href: "/settings", label: settings.nav, anyOf: [] },

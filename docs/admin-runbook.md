@@ -8,7 +8,7 @@ Who reads this: the two founders and anyone Encircle invites as ops, support or 
 
 | Role | Does | Cannot do |
 |---|---|---|
-| **super_admin** (the two founders, never more than 2) | Everything in Slice 1: approve or reject, suspend, read the audit log, re-open a proof after a decision (with a reason). Inviting or removing admins is done in the Supabase SQL editor for now | Change their own role; remove the last super-admin |
+| **super_admin** (the two founders, never more than 2) | Everything in Slice 1: approve or reject, suspend, read the audit log, re-open a proof after a decision (with a reason). Creates, deactivates and resets admin accounts on the **Admins** screen | Change their own role; remove the last super-admin |
 | **ops** | Review queue, approve, reject, suspend and unsuspend salons, find salons, find a customer by the last four phone digits only | Reveal phone numbers, read the audit log, open customer records |
 | **support** | Find customers and salons, open a customer record (reason needed), reveal a phone number (reason needed, 50 a day) | Approve, reject or suspend salons, open proofs, read the audit log |
 | **finance** | Shadow-fee analytics (a later slice) | Anything with customer data; sees none of the screens above |
@@ -17,7 +17,7 @@ During the pilot the founders hold super_admin, and whoever approves salons hold
 
 ## Daily approval routine (about 15 minutes, twice a day)
 
-1. Sign in with Google, then enter the authenticator code. Open **Approval queue**.
+1. Sign in with your email and password, then enter the authenticator code. Open **Approval queue**.
 2. Start with rows marked **Overdue** (waiting more than one working day; Sunday is not counted) and **Resubmitted**.
 3. Open a salon. Read the application: type, area, address, chairs, services and opening hours.
 4. Check the shop-front photo, then press **Show proof** for each document. Each press makes a 5-minute link and is written to the audit log. "Viewed" in the log means a link was made, not that you looked. If the page asks for a code, enter it (a code is needed again after 15 minutes).
@@ -52,10 +52,23 @@ Good reasons name one thing to fix. Avoid "not valid" or "rejected"; the owner c
 ## If someone is locked out of the authenticator (TOTP)
 
 1. The person tells a super-admin and proves who they are by phone or in person.
-2. **Default recovery:** a super-admin with Supabase dashboard access opens Authentication, Users, selects the person's account and removes their enrolled authenticator (factor). The person signs in with Google and enrols a new one. Their role and history are untouched. (Slice 1 has no Admins screen in the app; the invite and role functions exist in the database and a screen comes in a later slice.)
+2. **Default recovery:** a super-admin with Supabase dashboard access opens Authentication, Users, selects the person's account and removes their enrolled authenticator (factor). The person signs in with their password and enrols a new one. Their role and history are untouched.
 3. **If both super-admins are locked out:** the same steps, done by a founder with dashboard access, for each account. Supabase keeps its own log of this; write the date and reason in the incident notes.
 4. Both founders must keep their Supabase dashboard access. Check this every quarter.
 5. Change a super-admin's authenticator only after you are sure who is asking; a lock-out request is a common way to attack an admin account.
+
+## Admin accounts (Super Admin only, rule TE-19)
+
+There is no sign-up and no "forgot password" email. Only a Super Admin creates, resets or deactivates accounts, on **Admins**. Each action asks for a reason and a fresh authenticator code and is written to the audit log.
+
+1. **Create:** enter the email and role, give the reason, confirm. A **temporary password** appears once with a Copy button. Hand it over **in person or by phone call, never by chat or email**. Close the box only when it has been passed on: it cannot be shown again (reload or close and it is gone). If it is lost, use **Reset password**.
+2. **First sign-in of the new person:** email and temporary password, then the authenticator QR code, then they must choose their own password (12+ characters, letters and digits). They see only the pages their role allows.
+3. **Forgot password:** the person tells a Super Admin, who checks who is asking (phone or in person), then uses **Reset password**. The old password stops working, the person is signed out and gets a new temporary password to change at once. The authenticator stays; if that is lost too, see the section above.
+4. **Someone leaves, or an account is misused:** **Deactivate** the same day. Access stops on their next request. **Reactivate** brings the account back with its old password.
+5. **Wrong role:** **Change role** (it takes effect at once). You cannot change or deactivate your own account; ask the other Super Admin.
+6. **Limits:** at most 2 Super Admins, and the last active one cannot be removed. There is a limit on how many accounts or resets a Super Admin can make per hour; wait and retry.
+7. Anyone can change their own password with **Change password** in the top bar.
+8. Never write a temporary password in a ticket, chat or note. A leaked one is handled by **Reset password** at once.
 
 ## If the audit chain banner shows broken
 

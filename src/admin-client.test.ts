@@ -6,6 +6,7 @@ import {
   salonDetail, searchCustomers, searchSalons, suspend, unsuspend, type AdminClient,
   rollbackSetting, setSetting, settingHistory, settingsList,
   bookingTimeline, findBookings, ratingsQueue, setRatingHidden,
+  createAdminUser, deactivateAdmin, listAdmins, passwordChanged, reactivateAdmin, resetAdminPassword, revokeInvite, setAdminRole,
   addCity, assignAreaCity, citiesList, setCityActive, setTemplateStatus, syncAreas, templatesList,
 } from "./admin-client";
 
@@ -30,6 +31,11 @@ describe("error mapping (every RPC wrapper goes through one place)", () => {
     ["42501 step-up required (review migration)", { code: "42501", message: "step-up required" }, "needs_stepup"],
     ["P0001 already reviewed", { code: "P0001", message: "salon is not waiting for review" }, "already_reviewed"],
     ["P0001 other state conflict", { code: "P0001", message: "salon is not suspended" }, "conflict"],
+    ["42501 own account", { code: "42501", message: "you cannot change your own role" }, "self_action"],
+    ["42501 deactivate yourself", { code: "42501", message: "you cannot deactivate yourself" }, "self_action"],
+    ["23514 TE-19: at most 2 super admins", { code: "23514", message: "at most 2 super admins" }, "super_admin_limit"],
+    ["P0001 TE-19: last super admin", { code: "P0001", message: "the last super admin cannot be deactivated" }, "last_super_admin"],
+    ["23505 already invited", { code: "23505", message: "duplicate key" }, "already_exists"],
     ["VR429", { code: "VR429", message: "too many links, try again later" }, "rate_limited"],
     ["VR410", { code: "VR410", message: "proof removed after 30 days" }, "proof_removed"],
     ["P0002", { code: "P0002", message: "salon not found" }, "not_found"],
@@ -333,5 +339,75 @@ describe("booking lookup and ratings wrappers (migrations 57, 58)", () => {
     expect(rpc).toHaveBeenCalledWith("admin_set_rating_hidden", { p_rating: UUID, p_hidden: true, p_reason: "abusive" });
     expect(await code(setRatingHidden(fake({ error: { code: "42501", message: "needs_stepup" } }).c, UUID, true, "x"))).toBe("needs_stepup");
     expect(await code(setRatingHidden(fake({ error: { code: "P0001", message: "rating is already in that state" } }).c, UUID, true, "x"))).toBe("conflict");
+  });
+});
+
+// ---------- admin accounts (TE-19) ----------
+describe("TE-19 account wrappers", () => {
+  it("adminMe carries must_change_password through unchanged", async () => {
+    const me = { id: UUID, name: null, role: "ops", must_change_password: true, capabilities: [], fresh_mfa_until: null };
+    expect(await adminMe(fake({ data: me }).c)).toEqual(me);
+  });
+
+  it("TE-19: the RPC wrappers send the exact argument names", async () => {
+    const f = fake({ data: [] });
+    await listAdmins(f.c);
+    await passwordChanged(f.c);
+    await setAdminRole(f.c, UUID, "support", "moved teams");
+    await deactivateAdmin(f.c, UUID, "left the company");
+    await reactivateAdmin(f.c, UUID, "back");
+    await revokeInvite(f.c, "a@b.co", "typo");
+    expect(f.rpc.mock.calls).toEqual([
+      ["admin_list_admins"], ["admin_password_changed"],
+      ["admin_set_role", { target: UUID, new_role: "support", reason: "moved teams" }],
+      ["admin_deactivate", { target: UUID, reason: "left the company" }],
+      ["admin_reactivate", { target: UUID, reason: "back" }],
+      ["admin_revoke_invite", { invite_email: "a@b.co", reason: "typo" }],
+    ]);
+  });
+
+  it("TE-19: a plain 'not allowed' from an account call becomes a step-up request (stale second factor)", async () => {
+    const error = { code: "42501", message: "not allowed" };
+    expect(await code(listAdmins(fake({ error }).c))).toBe("needs_stepup");
+    expect(await code(deactivateAdmin(fake({ error }).c, UUID, "r"))).toBe("needs_stepup");
+    expect(await code(setAdminRole(fake({ error: { code: "42501", message: "you cannot change your own role" } }).c, UUID, "ops", "r"))).toBe("self_action");
+  });
+
+  it("TE-19: createAdminUser POSTs email, role and reason with the session token and returns the one-time password", async () => {
+    const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ email: "n@x.co", role: "ops", temporary_password: "TEST-ONLY-pw", must_change_password: true }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    expect(await createAdminUser(fake().c, { email: "n@x.co", role: "ops", reason: "new ops hire" })).toMatchObject({ email: "n@x.co", temporary_password: "TEST-ONLY-pw" });
+    const [url, init] = f.mock.calls[0] as [string, RequestInit];
+    expect(url).toMatch(/\/functions\/v1\/admin-create-user$/);
+    expect((init.headers as Record<string, string>).authorization).toBe("Bearer jwt-1");
+    expect(init.cache).toBe("no-store");
+    expect(JSON.parse(init.body as string)).toEqual({ email: "n@x.co", role: "ops", reason: "new ops hire" });
+  });
+
+  it("TE-19: admin-create-user refusals map to plain codes", async () => {
+    const run = async (status: number, error: string) => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error }), { status })));
+      return code(createAdminUser(fake().c, { email: "n@x.co", role: "ops", reason: "r" }));
+    };
+    expect(await run(409, "at most 2 super admins")).toBe("super_admin_limit");
+    expect(await run(409, "that email already has an invite or account")).toBe("already_exists");
+    expect(await run(403, "step-up required")).toBe("needs_stepup");
+    expect(await run(403, "not allowed")).toBe("needs_stepup"); // super admin screen: stale second factor
+    expect(await run(429, "too many account actions, try again later")).toBe("rate_limited");
+    expect(await run(400, "valid email required")).toBe("bad_input");
+    expect(await run(502, "could not create the account")).toBe("unknown");
+  });
+
+  it("TE-19: resetAdminPassword POSTs target and reason; 404 is not_found; no session means no request", async () => {
+    const f = vi.fn().mockResolvedValue(new Response(JSON.stringify({ temporary_password: "TEST-ONLY-pw2", must_change_password: true }), { status: 200 }));
+    vi.stubGlobal("fetch", f);
+    expect(await resetAdminPassword(fake().c, UUID, "forgot")).toEqual({ temporary_password: "TEST-ONLY-pw2", must_change_password: true });
+    expect(JSON.parse((f.mock.calls[0] as [string, RequestInit])[1].body as string)).toEqual({ target: UUID, reason: "forgot" });
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: "not found" }), { status: 404 })));
+    expect(await code(resetAdminPassword(fake().c, UUID, "r"))).toBe("not_found");
+    const g = vi.fn();
+    vi.stubGlobal("fetch", g);
+    expect(await code(resetAdminPassword(fake({}, null).c, UUID, "r"))).toBe("not_allowed");
+    expect(g).not.toHaveBeenCalled();
   });
 });

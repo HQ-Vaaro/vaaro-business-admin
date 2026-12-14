@@ -1,4 +1,4 @@
-import { LoginButton } from "../../src/auth/LoginButton";
+import { LoginForm } from "../../src/auth/LoginForm";
 import { shell } from "../../src/strings/shell";
 
 export default async function Login({ searchParams }: { searchParams: Promise<{ expired?: string; error?: string }> }) {
@@ -9,7 +9,7 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
       {q.expired && <p role="status">{shell.login.expired}</p>}
       {q.error && <p role="alert" className="err">{shell.login.refused}</p>}
       <p>{shell.login.help}</p>
-      <LoginButton />
+      <LoginForm />
     </main>
   );
 }
