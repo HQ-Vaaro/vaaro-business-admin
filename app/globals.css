@@ -23,13 +23,11 @@ input { font: inherit; padding: 8px; border: 1px solid #767676; border-radius: 6
 .card strong { font-size: 28px; display: block; }
 dialog { border: 1px solid var(--line); border-radius: 8px; padding: 24px; max-width: 420px; }
 dialog::backdrop { background: rgba(0, 0, 0, 0.4); }
-<<<<<<< HEAD
 .plainin { letter-spacing: normal; max-width: 520px; }
 select, textarea { font: inherit; padding: 8px; border: 1px solid #767676; border-radius: 6px; width: 100%; max-width: 520px; }
 table { border-collapse: collapse; width: 100%; background: #fff; }
 th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); }
 dialog textarea { max-width: 100%; }
-=======
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .muted { color: var(--muted); }
 table { width: 100%; border-collapse: collapse; background: #fff; }
@@ -51,4 +49,3 @@ dialog.wide { max-width: 560px; width: 90vw; }
 object.proof-file { height: 420px; }
 .plainlist { list-style: none; padding: 0; margin: 0; }
 .plainlist li { margin-bottom: 12px; }
->>>>>>> worktree-agent-a167ce44a2c19f633
