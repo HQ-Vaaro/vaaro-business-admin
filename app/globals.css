@@ -124,3 +124,6 @@ object.proof-file { height: 420px; }
 .guj-cell { font-family: var(--font-gu); }
 .bullets { margin: 0; padding-left: 18px; font-size: 13px; display: flex; flex-direction: column; gap: 6px; }
 .q { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid #EFECE6; } .q:last-child { border-bottom: 0; }
+.grow2 { flex: 2 1 520px; min-width: 0; margin: 0; }
+.legend { display: flex; gap: 16px; flex-wrap: wrap; margin-bottom: 8px; } .sw { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; } .sw.dark { background: #111; } .sw.light { background: #B9B3A6; }
+.bcol { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; height: 210px; gap: 2px; } .b-oth { background: #111; border-radius: 4px; } .b-app { background: #B9B3A6; border-radius: 4px 4px 2px 2px; }

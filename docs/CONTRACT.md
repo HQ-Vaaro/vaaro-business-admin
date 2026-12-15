@@ -18,3 +18,15 @@ A migration that changes or removes an `admin_*` function, a row of `admin_permi
 ## Browser tests
 
 `E2E_STACK=1 pnpm e2e` needs the local database stack of the main repository. Locally: start it from `vaaro/tech`, export its secrets (`set -a; . backend/supabase/.env; set +a`), set `VAARO_BACKEND_DIR=<path to vaaro>/tech/backend` (default: `../vaaro/tech/backend`). In CI the `e2e` job checks out `vaaro` at the pinned commit using the read-only deploy key stored as the secret `VAARO_READ_KEY`.
+
+## Reporting functions (migration 20261212000062)
+
+Read-only, security definer, no personal data, demo salons excluded. `p_days` 1 to 90, `p_city` null means all cities. Errors: `42501` not allowed, `22023` days out of range.
+
+| Function | Who | Used by |
+|---|---|---|
+| `admin_dashboard_stats(p_city, p_days)` returns jsonb (`days[]`, `salons_live`, `salons_goal`, `applications_waiting`, `oldest_application_hours`, `no_shows`, `no_show_rate` as a fraction, `queue_joins`) | all four roles | Dashboard |
+| `admin_report_funnel`, `admin_report_by_area`, `admin_report_top_services(p_limit)` | all four roles | Reports |
+| `admin_fee_preview(p_days, p_city)` returns 10 rows (model × source, `amount_paise`) | finance and super admin only | Fees and revenue (FE-01 preview; nothing is charged) |
+
+The wrappers are in `src/admin-client.ts`; `dashboardStats` returns a typed shape because the generated type is plain `Json`.

@@ -7,6 +7,7 @@ import {
   rollbackSetting, setSetting, settingHistory, settingsList,
   bookingTimeline, findBookings, ratingsQueue, setRatingHidden,
   createAdminUser, deactivateAdmin, listAdmins, passwordChanged, reactivateAdmin, resetAdminPassword, revokeInvite, setAdminRole,
+  dashboardStats, feePreview, reportTopServices,
   addCity, assignAreaCity, citiesList, setCityActive, setTemplateStatus, syncAreas, templatesList,
 } from "./admin-client";
 
@@ -409,5 +410,18 @@ describe("TE-19 account wrappers", () => {
     vi.stubGlobal("fetch", g);
     expect(await code(resetAdminPassword(fake({}, null).c, UUID, "r"))).toBe("not_allowed");
     expect(g).not.toHaveBeenCalled();
+  });
+});
+
+describe("reporting wrappers (migration …62)", () => {
+  it("ADM-11: window and city go as p_days / p_city; the fee preview refusal maps to not_allowed", async () => {
+    const a = fake({ data: { salons_live: 1 } });
+    await dashboardStats(a.c, { days: 7 });
+    expect(a.rpc).toHaveBeenCalledWith("admin_dashboard_stats", { p_city: null, p_days: 7 });
+    const b = fake({ error: { code: "42501", message: "not allowed" } });
+    expect(await code(feePreview(b.c))).toBe("not_allowed");
+    const t = fake({ data: [] });
+    await reportTopServices(t.c, { days: 30, limit: 5 });
+    expect(t.rpc).toHaveBeenCalledWith("admin_report_top_services", { p_city: null, p_days: 30, p_limit: 5 });
   });
 });
