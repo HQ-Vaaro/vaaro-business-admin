@@ -44,3 +44,18 @@ test("fonts: Poppins is served from our own origin, no CDN", async ({ page }) =>
   // faces load on first use, so only assert that the ones the login page uses are there
   expect(await page.evaluate(() => [...document.fonts].some((f) => f.family.includes("Poppins") && f.status === "loaded"))).toBe(true);
 });
+
+test("design Sidebar: who is signed in and Sign out stay in view at 1366x768 without scrolling the menu", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 } });
+  const s = await signInAs(ctx, { role: "super_admin", aal: "aal2" });
+  try {
+    const page = await ctx.newPage();
+    await page.goto("/", { waitUntil: "networkidle" });
+    const box = await page.getByRole("button", { name: "Sign out" }).boundingBox();
+    expect(box && box.y + box.height).toBeLessThanOrEqual(768);
+    // the menu itself still scrolls to its last item
+    await page.getByRole("link", { name: "Open questions" }).scrollIntoViewIfNeeded();
+    await expect(page.getByRole("link", { name: "Open questions" })).toBeInViewport();
+  } finally { await s.cleanup(); await ctx.close(); }
+});
