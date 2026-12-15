@@ -8,8 +8,6 @@
 body { margin: 0; font: 400 15px/1.6 var(--font); color: var(--ink); background: var(--soft); font-variant-numeric: tabular-nums; }
 a { color: inherit; }
 :focus-visible { outline: 2px solid #111; outline-offset: 2px; }
-/* fade only: a moving card is rasterised at fractional offsets and its text looks soft for the first 400 ms */
-@keyframes rise { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .guj { font-family: var(--font-gu); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
@@ -24,7 +22,7 @@ a { color: inherit; }
 .nav { display: flex; flex-direction: column; gap: 20px; }
 .nav-group { display: flex; flex-direction: column; gap: 2px; }
 .nav-h { font-size: 13px; font-weight: 500; color: var(--mut); padding: 0 10px 6px; }
-.nv { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #2B2A27; text-decoration: none; transition: background .15s, color .15s; }
+.nv { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 10px; border-radius: 10px; font-size: 14px; font-weight: 500; color: #2B2A27; text-decoration: none; }
 .nv:hover { background: var(--soft); }
 .nv.on { background: #111; color: #fff; box-shadow: 0 1px 2px rgba(17,17,17,.25); }
 .nv svg { width: 18px; height: 18px; flex: none; }
@@ -54,7 +52,7 @@ h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
 .stack { display: flex; flex-direction: column; gap: 24px; }
 .row { display: flex; flex-wrap: wrap; gap: 20px; align-items: stretch; }
 .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr)); gap: 20px; }
-.card, .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: var(--sh); margin: 0 0 16px; animation: rise .4s ease both; }
+.card, .panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; box-shadow: var(--sh); margin: 0 0 16px; }
 .panel { padding: 8px 22px 18px; }
 .card h2, .panel h2 { margin-top: 14px; }
 a.card { display: block; text-decoration: none; transition: transform .18s, box-shadow .18s, border-color .18s; }
@@ -76,7 +74,7 @@ a.card:hover { transform: translateY(-2px); border-color: #D6D1C6; }
 button.chip.plain { cursor: pointer; }
 
 /* buttons and fields */
-button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #111; background: #111; color: #fff; font: 500 14px var(--font); cursor: pointer; text-decoration: none; transition: background .15s, border-color .15s; }
+button, .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid #111; background: #111; color: #fff; font: 500 14px var(--font); cursor: pointer; text-decoration: none; }
 button:hover, .btn:hover { background: #2A2A2A; }
 button.plain, .btn.plain, a.btn:not(.p) { background: #fff; color: #111; border-color: #D6D1C6; }
 button.plain:hover, a.btn:not(.p):hover { background: var(--soft); border-color: #BDB7AB; }
