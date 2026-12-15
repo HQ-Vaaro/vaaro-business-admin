@@ -70,7 +70,7 @@ test("nav shows only what the role may use; ops sees no Audit log", async ({ pag
   await as(context, { role: "ops", aal: "aal2" });
   await page.goto("/");
   const nav = page.getByRole("navigation", { name: "Main" });
-  await expect(nav.getByRole("link", { name: "Approval queue" })).toBeVisible();
+  await expect(nav.getByRole("link", { name: "Salon approvals" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Salons" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Audit log" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Customers" })).toHaveCount(0);
@@ -80,7 +80,7 @@ test("nav shows only what the role may use; ops sees no Audit log", async ({ pag
 test("finance sees none of Slice 1's pages and gets no-access for a typed URL", async ({ page, context }) => {
   await as(context, { role: "finance", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(5); // Home plus the four read-only pages every role sees (Settings, Templates, Cities, Flags)
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(9); // Dashboard, Reports, Services catalogue, Cities, Rules and messages, Templates, Flags, Fees and revenue (FE-01 preview), Open questions
   await page.goto("/salons");
   await expect(page).toHaveURL(/\/no-access$/);
 });

@@ -83,7 +83,7 @@ test("TE-19: a Super Admin creates an ops user; the temporary password shows onc
     await expect(p.getByRole("navigation", { name: "Main" })).toBeVisible();
     await expect(p).toHaveURL(/\/$/);
     const nav = p.getByRole("navigation", { name: "Main" });
-    await expect(nav.getByRole("link", { name: "Approval queue" })).toBeVisible();
+    await expect(nav.getByRole("link", { name: "Salon approvals" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "Admins" })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Audit log" })).toHaveCount(0);
     await p.goto("/admins");
