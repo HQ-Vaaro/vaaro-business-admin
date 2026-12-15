@@ -970,6 +970,29 @@ isOneToOne: false
               "avg_stars": number,"comment": string,"customer_label": string,"hidden": boolean,"kind": string,"rated_at": string,"rating_count": number,"rating_id": string,"reply": string,"salon_id": string,"salon_name": string,"stars": number
             }[]
                            },
+"admin_dashboard_stats":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: Json
+                           },
+"admin_fee_preview":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: {
+              "amount_paise": number,"bookings": number,"model": string,"source": string
+            }[]
+                           },
+"admin_report_by_area":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: {
+              "area": string,"bookings": number,"done": number,"no_show": number
+            }[]
+                           },
+"admin_report_funnel":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: {
+              "bookings": number,"stage": string,"step": number
+            }[]
+                           },
+"admin_report_top_services":
+{ Args: { "p_city"?: string,"p_days"?: number,"p_limit"?: number }; Returns: {
+              "bookings": number,"done": number,"service": string
+            }[]
+                           },
 "admin_reactivate":
 { Args: { "reason": string,"target": string }; Returns: undefined
                            },

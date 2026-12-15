@@ -416,3 +416,31 @@ export async function createAdminUser(c: AdminClient, o: { email: string; role: 
 export async function resetAdminPassword(c: AdminClient, target: string, reason: string): Promise<ResetResult> {
   return accountFunction<ResetResult>(c, "admin-reset-password", { target, reason });
 }
+
+// ---------- dashboard, reports and fee preview (migration …62; all four roles, fee preview finance + super admin) ----------
+export type DashboardStats = {
+  days: { day: string; marketplace: number; own_channel: number; walk_in: number; phone: number }[];
+  salons_live: number; salons_goal: number | null; applications_waiting: number; oldest_application_hours: number | null;
+  no_shows: number; no_show_rate: number; queue_joins: number;
+};
+export type FunnelRow = Ret<"admin_report_funnel">[number];
+export type AreaReportRow = Ret<"admin_report_by_area">[number];
+export type ServiceReportRow = Ret<"admin_report_top_services">[number];
+export type FeePreviewRow = Ret<"admin_fee_preview">[number];
+type Window = { days?: number; city?: string | null };
+
+export async function dashboardStats(c: AdminClient, w: Window = {}): Promise<DashboardStats> {
+  return (await call(c.rpc("admin_dashboard_stats", { p_city: opt(w.city), p_days: w.days ?? 14 }))) as unknown as DashboardStats;
+}
+export async function reportFunnel(c: AdminClient, w: Window = {}): Promise<FunnelRow[]> {
+  return (await call(c.rpc("admin_report_funnel", { p_city: opt(w.city), p_days: w.days ?? 14 }))) ?? [];
+}
+export async function reportByArea(c: AdminClient, w: Window = {}): Promise<AreaReportRow[]> {
+  return (await call(c.rpc("admin_report_by_area", { p_city: opt(w.city), p_days: w.days ?? 14 }))) ?? [];
+}
+export async function reportTopServices(c: AdminClient, w: Window & { limit?: number } = {}): Promise<ServiceReportRow[]> {
+  return (await call(c.rpc("admin_report_top_services", { p_city: opt(w.city), p_days: w.days ?? 14, p_limit: w.limit ?? 10 }))) ?? [];
+}
+export async function feePreview(c: AdminClient, w: Window = {}): Promise<FeePreviewRow[]> {
+  return (await call(c.rpc("admin_fee_preview", { p_city: opt(w.city), p_days: w.days ?? 30 }))) ?? [];
+}

@@ -21,6 +21,7 @@ jobs:
       - run: pnpm flags # TE-11
       - run: pnpm contract # database types are pinned and match what the app calls
       - run: pnpm build
+      - run: node scripts/first-load.mjs # TE-06: every route under 150 KB gzip, fails the build otherwise
         env:
           NEXT_PUBLIC_SUPABASE_URL: https://example.supabase.co
           NEXT_PUBLIC_SUPABASE_ANON_KEY: ci-unused
