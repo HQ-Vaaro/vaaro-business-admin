@@ -5,6 +5,7 @@ import { minutesLeft } from "../../src/auth/gate";
 import { visibleNav } from "../../src/nav";
 import { shell } from "../../src/strings/shell";
 import { Nav } from "../../src/auth/Nav";
+import { SideMenu } from "../../src/auth/SideMenu";
 import { SignOut } from "../../src/auth/SignOut";
 
 const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
@@ -19,6 +20,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
     <div className="shell">
       <aside className="side">
         <Link href="/" className="brand" aria-label={`${shell.brand}, dashboard`}>{shell.brand}</Link>
+        <SideMenu>
         <Nav items={visibleNav(me.capabilities).map(({ href, label, group, icon }) => ({ href, label, group, icon, badge: href === "/revenue" ? "Off" : undefined }))} />
         <div className="side-foot">
           <div className="who"><span className="av round" aria-hidden="true">{initials(name)}</span><div><div className="strong">{name}</div><div className="lbl">{shell.roles[me.role] ?? me.role}</div></div></div>
@@ -29,6 +31,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <Link href="/change-password" className="lbl ul">{shell.password.link}</Link>
           <SignOut />
         </div>
+        </SideMenu>
       </aside>
       <div className="col">
         <header className="bar">
