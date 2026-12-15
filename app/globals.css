@@ -7,6 +7,8 @@
 * { box-sizing: border-box; }
 body { margin: 0; font: 400 15px/1.6 var(--font); color: var(--ink); background: var(--soft); font-variant-numeric: tabular-nums; }
 a { color: inherit; }
+/* Only 400/500/600 are loaded; the default 700 of b, strong, h3-h6, legend and summary would be faux-bolded by the browser (smudged text). */
+b, strong, h3, h4, h5, h6, legend, summary { font-weight: 600; }
 :focus-visible { outline: 2px solid #111; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .guj { font-family: var(--font-gu); }
@@ -39,7 +41,7 @@ a { color: inherit; }
 .bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 40px; border-bottom: 1px solid var(--line); }
 .bar p { margin: 0; }
 .bar-r { display: flex; gap: 10px; align-items: center; }
-main { padding: 24px 40px 56px; max-width: 1248px; width: 100%; }
+main { padding: 24px 40px 56px; max-width: 1248px; width: 100%; overflow-x: auto; position: relative; } /* a wide table scrolls inside main, never the whole page */
 
 
 /* page head and cards */
@@ -137,7 +139,7 @@ object.proof-file { height: 420px; }
   .side-body { flex: 1 0 100%; }
   .side-body[hidden] { display: none; }
   main, .bar { padding-left: 16px; padding-right: 16px; }
-  table { display: block; overflow-x: auto; max-width: 100%; }
+  table { display: block; overflow-x: auto; max-width: 100%; position: relative; } /* positioned, so .sr-only text inside a scrolled cell is clipped with it */
   table a, .brand, .filters + p a { display: inline-flex; align-items: center; min-height: 44px; }
   input, select, textarea { max-width: 100%; }
 }
