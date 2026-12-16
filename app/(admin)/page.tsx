@@ -88,7 +88,7 @@ export default async function Home() {
               ))}
             </div>
           </section>
-        ) : <Panel title="Waiting for review"><p className="muted">Salon approvals are for Ops and Super Admin.</p></Panel>}
+        ) : <Panel title="Waiting for review"><p className="muted">{has("salon_review") ? "The review list could not be loaded. Reload the page." : "Salon approvals are for Ops and Super Admin."}</p></Panel>}
         <Panel title="Also needs you" id="needs-you">
           {needs.length === 0 ? <p className="muted needs-none">Nothing needs you right now.</p> : needs.map((n) => (
             <Link key={n.title} href={n.href} className="needs-row">
