@@ -71,6 +71,58 @@ isOneToOne: false
                   Relationships: [
                     
                   ]
+                },"admin_recovery_codes": {
+                  Row: {
+                    "admin_id": string,"code_hash": string,"created_at": string,"id": number,"used_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"code_hash": string,"created_at"?: string,"id"?: never,"used_at"?: string | null
+                  }
+                  Update: {
+                    "admin_id"?: string,"code_hash"?: string,"created_at"?: string,"id"?: never,"used_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_recovery_codes_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"appeals": {
+                  Row: {
+                    "blocked_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"id": string,"kind": string,"logged_by": string | null,"note": string,"received_at": string,"status": string,"subject_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"kind": string,"logged_by"?: string | null,"note": string,"received_at"?: string,"status"?: string,"subject_id": string
+                  }
+                  Update: {
+                    "blocked_by"?: string | null,"decided_at"?: string | null,"decided_by"?: string | null,"decision_reason"?: string | null,"id"?: string,"kind"?: string,"logged_by"?: string | null,"note"?: string,"received_at"?: string,"status"?: string,"subject_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "appeals_blocked_by_fkey"
+      columns: ["blocked_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appeals_decided_by_fkey"
+      columns: ["decided_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "appeals_logged_by_fkey"
+      columns: ["logged_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"areas": {
                   Row: {
                     "active": boolean,"city_id": string | null,"id": string,"name": string
@@ -177,14 +229,14 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number
+                    "code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number,"booking_needs_attention": boolean | null
                   }
-                  ComputedFields: never
+                  ComputedFields: "booking_needs_attention"
                   Insert: {
-                    "created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"price_paise"?: number | null,"salon_id": string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
+                    "code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"price_paise"?: number | null,"salon_id": string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
                   }
                   Update: {
-                    "created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"price_paise"?: number | null,"salon_id"?: string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
+                    "code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"price_paise"?: number | null,"salon_id"?: string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
                   }
                   Relationships: [
                     {
@@ -273,6 +325,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"customer_blocks": {
+                  Row: {
+                    "blocked_at": string,"blocked_by": string | null,"customer_id": string,"reason": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"customer_id": string,"reason": string
+                  }
+                  Update: {
+                    "blocked_at"?: string,"blocked_by"?: string | null,"customer_id"?: string,"reason"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "customer_blocks_customer_id_fkey"
+      columns: ["customer_id"]
+isOneToOne: true
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"dpdp_requests": {
                   Row: {
                     "closed_at": string | null,"created_at": string,"details": string | null,"erasure_approved_by": string | null,"id": string,"kind": string,"status": string,"user_id": string | null
@@ -353,14 +425,14 @@ isOneToOne: false
                   ]
                 },"media_assets": {
                   Row: {
-                    "archived_at": string | null,"bucket": string,"bytes": number,"created_at": string,"created_by": string | null,"deleted_at": string | null,"duration_s": number | null,"height": number | null,"id": string,"kind": string,"mime": string,"owner_id": string,"owner_type": string,"path": string,"proof_type": string | null,"replaced_by": string | null,"sort_order": number,"status": string,"thumb_path": string | null,"width": number | null
+                    "archived_at": string | null,"bucket": string,"bytes": number,"created_at": string,"created_by": string | null,"deleted_at": string | null,"duration_s": number | null,"height": number | null,"id": string,"kind": string,"mime": string,"owner_id": string,"owner_type": string,"path": string,"proof_type": string | null,"purged_at": string | null,"replaced_by": string | null,"sort_order": number,"status": string,"thumb_path": string | null,"width": number | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "archived_at"?: string | null,"bucket": string,"bytes": number,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind": string,"mime": string,"owner_id": string,"owner_type": string,"path": string,"proof_type"?: string | null,"replaced_by"?: string | null,"sort_order"?: number,"status"?: string,"thumb_path"?: string | null,"width"?: number | null
+                    "archived_at"?: string | null,"bucket": string,"bytes": number,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind": string,"mime": string,"owner_id": string,"owner_type": string,"path": string,"proof_type"?: string | null,"purged_at"?: string | null,"replaced_by"?: string | null,"sort_order"?: number,"status"?: string,"thumb_path"?: string | null,"width"?: number | null
                   }
                   Update: {
-                    "archived_at"?: string | null,"bucket"?: string,"bytes"?: number,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: string,"mime"?: string,"owner_id"?: string,"owner_type"?: string,"path"?: string,"proof_type"?: string | null,"replaced_by"?: string | null,"sort_order"?: number,"status"?: string,"thumb_path"?: string | null,"width"?: number | null
+                    "archived_at"?: string | null,"bucket"?: string,"bytes"?: number,"created_at"?: string,"created_by"?: string | null,"deleted_at"?: string | null,"duration_s"?: number | null,"height"?: number | null,"id"?: string,"kind"?: string,"mime"?: string,"owner_id"?: string,"owner_type"?: string,"path"?: string,"proof_type"?: string | null,"purged_at"?: string | null,"replaced_by"?: string | null,"sort_order"?: number,"status"?: string,"thumb_path"?: string | null,"width"?: number | null
                   }
                   Relationships: [
                     {
@@ -387,14 +459,14 @@ isOneToOne: false
                   ]
                 },"message_outbox": {
                   Row: {
-                    "attempts": number,"booking_id": string | null,"claimed_until": string | null,"created_at": string,"id": number,"salon_id": string,"status": string,"template": string,"vars": NonNullable<Json>,"walk_in_id": string | null
+                    "attempts": number,"booking_id": string | null,"claimed_until": string | null,"created_at": string,"id": number,"profile_id": string | null,"salon_id": string | null,"status": string,"template": string,"vars": NonNullable<Json>,"walk_in_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "attempts"?: number,"booking_id"?: string | null,"claimed_until"?: string | null,"created_at"?: string,"id"?: never,"salon_id": string,"status"?: string,"template": string,"vars"?: NonNullable<Json>,"walk_in_id"?: string | null
+                    "attempts"?: number,"booking_id"?: string | null,"claimed_until"?: string | null,"created_at"?: string,"id"?: never,"profile_id"?: string | null,"salon_id"?: string | null,"status"?: string,"template": string,"vars"?: NonNullable<Json>,"walk_in_id"?: string | null
                   }
                   Update: {
-                    "attempts"?: number,"booking_id"?: string | null,"claimed_until"?: string | null,"created_at"?: string,"id"?: never,"salon_id"?: string,"status"?: string,"template"?: string,"vars"?: NonNullable<Json>,"walk_in_id"?: string | null
+                    "attempts"?: number,"booking_id"?: string | null,"claimed_until"?: string | null,"created_at"?: string,"id"?: never,"profile_id"?: string | null,"salon_id"?: string | null,"status"?: string,"template"?: string,"vars"?: NonNullable<Json>,"walk_in_id"?: string | null
                   }
                   Relationships: [
                     {
@@ -414,6 +486,12 @@ isOneToOne: false
       columns: ["booking_id"]
 isOneToOne: false
       referencedRelation: "salon_bookings_v"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "message_outbox_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
       referencedColumns: ["id"]
     },{
       foreignKeyName: "message_outbox_salon_id_fkey"
@@ -669,31 +747,51 @@ isOneToOne: false
                   ]
                 },"salons": {
                   Row: {
-                    "accepts_queue_joins": boolean,"address": string | null,"area": string,"auto_accept": boolean,"chairs": number | null,"created_at": string,"geo": unknown,"home_based": boolean,"id": string,"is_demo": boolean,"name": string,"paused_until": string | null,"rejection_reason": string | null,"reviewed_at": string | null,"slug": string,"status": Database["public"]['Enums']["salon_status"],"submitted_at": string | null,"suspended_from": Database["public"]['Enums']["salon_status"] | null,"type": Database["public"]['Enums']["salon_type"],"walk_in_hold": number,"whatsapp": string | null
+                    "accepts_queue_joins": boolean,"address": string | null,"area": string,"auto_accept": boolean,"chairs": number | null,"created_at": string,"geo": unknown,"home_based": boolean,"id": string,"is_demo": boolean,"left_at": string | null,"name": string,"paused_until": string | null,"purged_at": string | null,"rejection_reason": string | null,"reviewed_at": string | null,"slug": string,"status": Database["public"]['Enums']["salon_status"],"submitted_at": string | null,"suspended_from": Database["public"]['Enums']["salon_status"] | null,"type": Database["public"]['Enums']["salon_type"],"walk_in_hold": number,"whatsapp": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "accepts_queue_joins"?: boolean,"address"?: string | null,"area": string,"auto_accept"?: boolean,"chairs"?: number | null,"created_at"?: string,"geo"?: unknown,"home_based"?: boolean,"id"?: string,"is_demo"?: boolean,"name": string,"paused_until"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["salon_status"],"submitted_at"?: string | null,"suspended_from"?: Database["public"]['Enums']["salon_status"] | null,"type": Database["public"]['Enums']["salon_type"],"walk_in_hold"?: number,"whatsapp"?: string | null
+                    "accepts_queue_joins"?: boolean,"address"?: string | null,"area": string,"auto_accept"?: boolean,"chairs"?: number | null,"created_at"?: string,"geo"?: unknown,"home_based"?: boolean,"id"?: string,"is_demo"?: boolean,"left_at"?: string | null,"name": string,"paused_until"?: string | null,"purged_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["salon_status"],"submitted_at"?: string | null,"suspended_from"?: Database["public"]['Enums']["salon_status"] | null,"type": Database["public"]['Enums']["salon_type"],"walk_in_hold"?: number,"whatsapp"?: string | null
                   }
                   Update: {
-                    "accepts_queue_joins"?: boolean,"address"?: string | null,"area"?: string,"auto_accept"?: boolean,"chairs"?: number | null,"created_at"?: string,"geo"?: unknown,"home_based"?: boolean,"id"?: string,"is_demo"?: boolean,"name"?: string,"paused_until"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["salon_status"],"submitted_at"?: string | null,"suspended_from"?: Database["public"]['Enums']["salon_status"] | null,"type"?: Database["public"]['Enums']["salon_type"],"walk_in_hold"?: number,"whatsapp"?: string | null
+                    "accepts_queue_joins"?: boolean,"address"?: string | null,"area"?: string,"auto_accept"?: boolean,"chairs"?: number | null,"created_at"?: string,"geo"?: unknown,"home_based"?: boolean,"id"?: string,"is_demo"?: boolean,"left_at"?: string | null,"name"?: string,"paused_until"?: string | null,"purged_at"?: string | null,"rejection_reason"?: string | null,"reviewed_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["salon_status"],"submitted_at"?: string | null,"suspended_from"?: Database["public"]['Enums']["salon_status"] | null,"type"?: Database["public"]['Enums']["salon_type"],"walk_in_hold"?: number,"whatsapp"?: string | null
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"service_categories": {
+                  Row: {
+                    "archived_at": string | null,"created_at": string,"icon": string,"key": string,"name_en": string,"name_gu": string,"name_hi": string,"sort_order": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "archived_at"?: string | null,"created_at"?: string,"icon": string,"key": string,"name_en": string,"name_gu": string,"name_hi": string,"sort_order"?: number
+                  }
+                  Update: {
+                    "archived_at"?: string | null,"created_at"?: string,"icon"?: string,"key"?: string,"name_en"?: string,"name_gu"?: string,"name_hi"?: string,"sort_order"?: number
                   }
                   Relationships: [
                     
                   ]
                 },"services": {
                   Row: {
-                    "active": boolean,"duration_min": number,"id": string,"name": string,"price_paise": number,"salon_id": string
+                    "active": boolean,"category_key": string | null,"duration_min": number,"id": string,"name": string,"price_paise": number,"salon_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"duration_min": number,"id"?: string,"name": string,"price_paise": number,"salon_id": string
+                    "active"?: boolean,"category_key"?: string | null,"duration_min": number,"id"?: string,"name": string,"price_paise": number,"salon_id": string
                   }
                   Update: {
-                    "active"?: boolean,"duration_min"?: number,"id"?: string,"name"?: string,"price_paise"?: number,"salon_id"?: string
+                    "active"?: boolean,"category_key"?: string | null,"duration_min"?: number,"id"?: string,"name"?: string,"price_paise"?: number,"salon_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "services_category_key_fkey"
+      columns: ["category_key"]
+isOneToOne: false
+      referencedRelation: "service_categories"
+      referencedColumns: ["key"]
+    },{
       foreignKeyName: "services_salon_id_fkey"
       columns: ["salon_id"]
 isOneToOne: false
@@ -826,7 +924,7 @@ isOneToOne: false
           Views: {
             "my_bookings_v": {
                   Row: {
-                    "can_cancel": boolean | null,"created_at": string,"id": string,"price_paise": number | null,"salon_area": string | null,"salon_id": string,"salon_name": string | null,"salon_slug": string | null,"service_names": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"],"suggested_start": string | null,"visit_code": string | null
+                    "can_cancel": boolean | null,"can_rate": boolean | null,"created_at": string,"id": string,"price_paise": number | null,"rating_stars": number | null,"salon_area": string | null,"salon_id": string,"salon_name": string | null,"salon_slug": string | null,"service_names": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"],"suggested_start": string | null,"visit_code": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -904,16 +1002,47 @@ isOneToOne: false
               "action": string,"actor_id": string,"actor_name": string,"actor_role": string,"created_at": string,"id": number,"reason": string,"target_id": string,"target_table": string
             }[]
                            },
+"admin_bell":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_booking_timeline":
 { Args: { "p_booking": string }; Returns: Json
+                           },
+"admin_category_archive":
+{ Args: { "p_archived"?: boolean,"p_key": string,"p_reason"?: string }; Returns: undefined
+                           },
+"admin_category_list":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "archived": boolean,"icon": string,"key": string,"name_en": string,"name_gu": string,"name_hi": string,"services_using": number,"sort_order": number
+            }[]
+                           },
+"admin_category_upsert":
+{ Args: { "p_icon": string,"p_key": string,"p_name_en": string,"p_name_gu": string,"p_name_hi": string,"p_sort_order"?: number }; Returns: undefined
                            },
 "admin_cities_list":
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"city_id": string,"id": string,"kind": string,"name": string,"salons": number,"state": string
             }[]
                            },
+"admin_customer_block":
+{ Args: { "p_customer": string,"p_reason": string }; Returns: undefined
+                           },
 "admin_customer_detail":
 { Args: { "p_customer": string,"p_reason": string }; Returns: Json
+                           },
+"admin_customer_export":
+{ Args: { "p_reason": string }; Returns: {
+              "area": string,"created_on": string,"id": string,"last_booking_on": string,"name": string,"phone_masked": string
+            }[]
+                           },
+"admin_customer_unblock":
+{ Args: { "p_customer": string,"p_reason": string }; Returns: undefined
+                           },
+"admin_dashboard_stats":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: Json
+                           },
+"admin_dashboard_week":
+{ Args: { "p_week_start"?: string }; Returns: Json
                            },
 "admin_deactivate":
 { Args: { "reason": string,"target": string }; Returns: undefined
@@ -935,9 +1064,19 @@ isOneToOne: false
 "admin_dpdp_update":
 { Args: { "p_note": string,"p_request": string,"p_status": string }; Returns: undefined
                            },
+"admin_fee_ledger":
+{ Args: { "p_city"?: string,"p_days"?: number,"p_limit"?: number,"p_offset"?: number,"p_salon"?: string }; Returns: {
+              "booking_id": string,"fee_every_online_paise": number,"fee_marketplace_only_paise": number,"salon_bookings": number,"salon_id": string,"salon_name": string,"salon_total_every_online_paise": number,"salon_total_marketplace_only_paise": number,"slot_start": string,"source": string,"status": string
+            }[]
+                           },
+"admin_fee_preview":
+{ Args: { "p_city"?: string,"p_days"?: number }; Returns: {
+              "amount_paise": number,"bookings": number,"model": string,"source": string
+            }[]
+                           },
 "admin_find_bookings":
-{ Args: { "p_after": string,"p_from": string,"p_limit"?: number,"p_q": string,"p_salon": string,"p_status": string,"p_to": string }; Returns: {
-              "customer": string,"id": string,"price_paise": number,"salon_id": string,"salon_name": string,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"]
+{ Args: { "p_after": string,"p_area"?: string,"p_attention"?: boolean,"p_from": string,"p_limit"?: number,"p_q": string,"p_salon": string,"p_source"?: Database["public"]['Enums']["booking_source"],"p_status": string,"p_to": string }; Returns: {
+              "added_by_salon": boolean,"area": string,"code": string,"created_at": string,"customer": string,"customer_phone_masked": string,"id": string,"needs_attention": boolean,"price_paise": number,"salon_id": string,"salon_name": string,"services": (string)[],"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"]
             }[]
                            },
 "admin_fresh_mfa":
@@ -954,6 +1093,12 @@ isOneToOne: false
 "admin_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_mfa_failed":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_mfa_lock_status":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "admin_password_changed":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
@@ -965,18 +1110,24 @@ isOneToOne: false
 "admin_proof_access":
 { Args: { "p_media": string,"p_reason"?: string }; Returns: Json
                            },
+"admin_ratings_flagged":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "avg_stars": number,"rating_count": number,"salon_id": string,"salon_name": string
+            }[]
+                           },
 "admin_ratings_queue":
 { Args: { "p_after"?: string,"p_filter"?: string,"p_limit"?: number,"p_salon"?: string }; Returns: {
               "avg_stars": number,"comment": string,"customer_label": string,"hidden": boolean,"kind": string,"rated_at": string,"rating_count": number,"rating_id": string,"reply": string,"salon_id": string,"salon_name": string,"stars": number
             }[]
                            },
-"admin_dashboard_stats":
-{ Args: { "p_city"?: string,"p_days"?: number }; Returns: Json
+"admin_reactivate":
+{ Args: { "reason": string,"target": string }; Returns: undefined
                            },
-"admin_fee_preview":
-{ Args: { "p_city"?: string,"p_days"?: number }; Returns: {
-              "amount_paise": number,"bookings": number,"model": string,"source": string
-            }[]
+"admin_recovery_codes_generate":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"admin_recovery_codes_left":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "admin_report_by_area":
 { Args: { "p_city"?: string,"p_days"?: number }; Returns: {
@@ -993,7 +1144,7 @@ isOneToOne: false
               "bookings": number,"done": number,"service": string
             }[]
                            },
-"admin_reactivate":
+"admin_reset_mfa":
 { Args: { "reason": string,"target": string }; Returns: undefined
                            },
 "admin_reset_password":
@@ -1088,6 +1239,7 @@ isOneToOne: false
 "owner_type": string,
 "path": string,
 "proof_type": string | null,
+"purged_at": string | null,
 "replaced_by": string | null,
 "sort_order": number,
 "status": string,
@@ -1138,6 +1290,9 @@ isOneToOne: false
                            },
 "booking_customer_phone":
 { Args: { "booking_id": string }; Returns: string
+                           },
+"booking_needs_attention":
+{ Args: { "b": Omit<Database["public"]['Tables']["bookings"]['Row'], Database["public"]['Tables']["bookings"]['ComputedFields']> }; Returns: boolean
                            },
 "booking_salon_address":
 { Args: { "booking": string }; Returns: string
@@ -1203,6 +1358,7 @@ isOneToOne: false
 "owner_type": string,
 "path": string,
 "proof_type": string | null,
+"purged_at": string | null,
 "replaced_by": string | null,
 "sort_order": number,
 "status": string,
@@ -1229,6 +1385,12 @@ isOneToOne: false
                            },
 "drop_stale_queue_entries":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"edit_hours":
+{ Args: { "p_breaks": Json,"p_chairs": number,"p_hours": Json,"p_salon": string }; Returns: undefined
+                           },
+"edit_services":
+{ Args: { "p_items": Json,"p_salon": string }; Returns: undefined
                            },
 "expire_requests":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1302,6 +1464,7 @@ isOneToOne: false
 "owner_type": string,
 "path": string,
 "proof_type": string | null,
+"purged_at": string | null,
 "replaced_by": string | null,
 "sort_order": number,
 "status": string,
@@ -1317,11 +1480,25 @@ isOneToOne: false
 "media_registered":
 { Args: { "b": string,"n": string }; Returns: boolean
                            },
+"mfa_failures":
+{ Args: { "p_admin": string }; Returns: {
+              "created_at": string
+            }[]
+                           },
+"mfa_locked_at":
+{ Args: { "p_admin": string }; Returns: string
+                           },
 "my_queue_entry":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"my_rating_stars":
+{ Args: { "p_booking": string }; Returns: number
+                           },
 "my_salon":
 { Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"my_salon_manage":
+{ Args: { "p_salon": string }; Returns: Json
                            },
 "nearby_salons":
 { Args: { "lat": number,"lng": number,"max_km"?: number,"max_rows"?: number }; Returns: {
@@ -1334,14 +1511,26 @@ isOneToOne: false
 "public_demo_ok":
 { Args: { "demo": boolean }; Returns: boolean
                            },
+"purge_left_salons":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "queue_entry_arrived":
 { Args: { "entry": string }; Returns: string
                            },
 "queue_reminders":
 { Args: { "at"?: string }; Returns: number
                            },
+"rate_booking":
+{ Args: { "p_booking": string,"p_comment"?: string,"p_stars": number }; Returns: string
+                           },
 "record_consents":
 { Args: { "age_18": boolean,"notice_version": string }; Returns: undefined
+                           },
+"recovery_code_note":
+{ Args: { "p_admin": string,"p_outcome": string }; Returns: undefined
+                           },
+"recovery_code_use":
+{ Args: { "p_admin": string,"p_code": string }; Returns: Json
                            },
 "register_media_asset":
 { Args: { "asset_id": string,"bytes": number,"duration_s"?: number,"height"?: number,"kind": string,"mime": string,"path": string,"proof_type"?: string,"salon": string,"thumb_path": string,"width"?: number }; Returns: {
@@ -1360,6 +1549,7 @@ isOneToOne: false
 "owner_type": string,
 "path": string,
 "proof_type": string | null,
+"purged_at": string | null,
 "replaced_by": string | null,
 "sort_order": number,
 "status": string,
@@ -1377,6 +1567,9 @@ isOneToOne: false
                            },
 "remove_queue_entry":
 { Args: { "entry": string }; Returns: string
+                           },
+"remove_staff":
+{ Args: { "p_phone": string,"p_salon": string,"p_user": string }; Returns: undefined
                            },
 "reopen_day":
 { Args: { "day": string,"salon": string }; Returns: undefined
@@ -1398,6 +1591,7 @@ isOneToOne: false
 "owner_type": string,
 "path": string,
 "proof_type": string | null,
+"purged_at": string | null,
 "replaced_by": string | null,
 "sort_order": number,
 "status": string,
@@ -1410,11 +1604,20 @@ isOneToOne: false
         isOneToOne: true
         isSetofReturn: false
       } },
+"reply_to_rating":
+{ Args: { "p_rating": string,"p_reply": string }; Returns: undefined
+                           },
+"report_in_city":
+{ Args: { "p_area": string,"p_city": string }; Returns: boolean
+                           },
 "request_booking":
 { Args: { "customer_name"?: string,"entry": string,"salon": string,"service_ids": (string)[],"slot_start": string }; Returns: Json
                            },
 "request_customer_deletion":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"request_partner_deletion":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
 "require_super_admin":
 { Args: Record<PropertyKey, never>; Returns: undefined
@@ -1455,6 +1658,11 @@ isOneToOne: false
 "salon_queue_open":
 { Args: { "salon": string }; Returns: boolean
                            },
+"salon_ratings":
+{ Args: { "p_after"?: string,"p_limit"?: number,"p_salon": string }; Returns: {
+              "avg_stars": number,"comment": string,"customer_first_name": string,"rated_at": string,"rating_count": number,"rating_id": string,"reply": string,"stars": number
+            }[]
+                           },
 "salon_takes_bookings":
 { Args: { "at"?: string,"salon": string }; Returns: boolean
                            },
@@ -1479,6 +1687,11 @@ isOneToOne: false
                            },
 "serve_walk_in":
 { Args: { "walk_in": string }; Returns: undefined
+                           },
+"service_categories":
+{ Args: { "p_include_archived"?: boolean }; Returns: {
+              "archived": boolean,"icon": string,"key": string,"name_en": string,"name_gu": string,"name_hi": string,"sort_order": number
+            }[]
                            },
 "set_accepts_queue_joins":
 { Args: { "enabled": boolean,"salon": string }; Returns: undefined
@@ -1515,6 +1728,9 @@ isOneToOne: false
                            },
 "unblock_time":
 { Args: { "block": string }; Returns: undefined
+                           },
+"update_salon_details":
+{ Args: { "p_address": string,"p_area": string,"p_home_based": boolean,"p_name": string,"p_salon": string,"p_type": Database["public"]['Enums']["salon_type"] }; Returns: undefined
                            },
 "verify_visit_code":
 { Args: { "booking_id": string,"code": string }; Returns: boolean
