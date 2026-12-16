@@ -41,8 +41,9 @@ New Rewards, Team, Roles pages; dark theme; the 77 non-hero Admin screens in `ad
 - AC-7 (FR-6): e2e: J moves the cursor only when the table has focus; with the preference off J does nothing.
 
 ## Open questions
-- [NEEDS CLARIFICATION] Review lock, Take over and "Review next free" (A-018, A-024, A-026) are an open proposal (d) without a rule. Recommended: `/rule` it as designed; until then the UI shows the lock banner only when the backend reports a lock (N-07), and the buttons are hidden.
-- [NEEDS CLARIFICATION] Locked out (A-008): Supabase Auth rate-limits wrong TOTP codes but has no "account locked" state. Recommended: show A-008 when MFA verify is refused with a rate-limit error (429) until N-02 exists.
+- Resolved 16 Dec: review lock, Take over and Next free are PR-28; resend is PR-27; the bell is PR-29; Needs attention is PR-31; booking reference VR-##### is BK-27.
+- Resolved 16 Dec: the code lock is PR-30 (5 tries, 15 minutes). Until N-02 ships, A-008 shows when Auth refuses with 429.
+- Design vs rule book: the audit log shows no IP address (backend decision; A-069/A-070 show one); page titles are 20 px as drawn (HANDOFF text says 24).
 
 ## Privacy, security, languages, performance notes
 English only (PR-19). Phones masked; reveal needs a reason and a fresh code and is audited (DA-03, PR-20). Visit code never shown. No secret in the app (SEC-12). Plain CSS, no CSS-in-JS or icon library (TE-06): icons are inline SVG paths from the design set.
