@@ -65,6 +65,7 @@ export const shell = {
     loading: "Loading…",
     lockedTitle: "This account is locked",
     lockedSub: "There were too many wrong codes. Your password is fine; the lock protects the account.",
+    lockedUntil: (at: string) => `The lock lifts by itself at ${at} IST, or sooner if your authenticator is reset.`, // rule: PR-30
     lockedWhat: "What to do",
     lockedSteps: ["Ask the other Super Admin to reset your authenticator.", "They open Team, choose your name, then Reset authenticator.", "You sign in again and scan a new code."],
     backToSignIn: "Back to sign in",

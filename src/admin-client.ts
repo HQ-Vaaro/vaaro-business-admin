@@ -70,6 +70,17 @@ const found = <T>(v: T | null): T => { if (v === null) throw new AdminError("not
 /** `admin_me()` result (jsonb). */
 export type AdminMe = { id: string; name: string | null; role: string; must_change_password: boolean; capabilities: string[]; fresh_mfa_until: string | null };
 
+/** PR-30 admin code lock: `locked_until` is an ISO time while locked; `tries_left` comes back from mfaFailed only. */
+export type MfaLock = { locked: boolean; locked_until: string | null; tries_left?: number };
+/** Counts one wrong authenticator code (audited) and says whether the account is now locked. rule: PR-30 */
+export async function mfaFailed(c: AdminClient): Promise<MfaLock> {
+  return (await call(c.rpc("admin_mfa_failed"))) as unknown as MfaLock;
+}
+/** Whether the account is locked; works at aal1 so the code step can show A-008 at once. rule: PR-30 */
+export async function mfaLockStatus(c: AdminClient): Promise<MfaLock> {
+  return (await call(c.rpc("admin_mfa_lock_status"))) as unknown as MfaLock;
+}
+
 export async function adminMe(c: AdminClient): Promise<AdminMe> {
   return found((await call(c.rpc("admin_me"))) as AdminMe | null);
 }
