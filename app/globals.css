@@ -199,6 +199,7 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .bar { height: auto; flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
   .bar-search { width: 100%; order: 3; }
   .bar-crumb { display: none; }
+  .col { overflow-x: clip; } /* the tear line's right notch must not widen the page (A11Y-03) */
   .bar-r { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
   .bar .su-long { display: none; }
   main { padding-left: 16px; padding-right: 16px; }
