@@ -40,7 +40,7 @@ test("TE-19: a Super Admin creates an ops user; the temporary password shows onc
   cleanupEmail(email);
 
   await page.goto("/admins");
-  await expect(page.getByRole("heading", { name: "Admins", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Team", level: 1 })).toBeVisible();
   await expectNoSeriousA11y(page);
   await page.getByLabel("Email", { exact: true }).fill(email);
   await page.getByLabel("Role", { exact: true }).selectOption("ops");
@@ -84,7 +84,7 @@ test("TE-19: a Super Admin creates an ops user; the temporary password shows onc
     await expect(p).toHaveURL(/\/$/);
     const nav = p.getByRole("navigation", { name: "Main" });
     await expect(nav.getByRole("link", { name: "Salon approvals" })).toBeVisible();
-    await expect(nav.getByRole("link", { name: "Admins" })).toHaveCount(0);
+    await expect(nav.getByRole("link", { name: "Team" })).toHaveCount(0);
     await expect(nav.getByRole("link", { name: "Audit log" })).toHaveCount(0);
     await p.goto("/admins");
     await expect(p).toHaveURL(/\/no-access$/);
@@ -161,7 +161,7 @@ test("TE-19: there is no sign-up path: no pages or OAuth callback to reach, and 
 test("TE-19: a role that is not super admin cannot see or call user management", async ({ page, context }) => {
   const s = await as(context, { role: "ops", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByRole("link", { name: "Admins" })).toHaveCount(0);
+  await expect(page.getByRole("link", { name: "Team" })).toHaveCount(0);
   await page.goto("/admins");
   await expect(page).toHaveURL(/\/no-access$/);
 

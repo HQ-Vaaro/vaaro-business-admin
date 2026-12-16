@@ -31,8 +31,8 @@ describe("display", () => {
     expect(formatValue(row({ kind: "bool" }), true)).toBe("Yes");
   });
   it("read-only reason names the roles that can edit", () => {
-    expect(readOnlyReason(row({ editable_by: ["super_admin", "finance"] }))).toBe("Only Super admin and Finance can change this.");
-    expect(readOnlyReason(row())).toBe("Only Super admin can change this.");
+    expect(readOnlyReason(row({ editable_by: ["super_admin", "finance"] }))).toBe("Only Super Admin and Finance can change this.");
+    expect(readOnlyReason(row())).toBe("Only Super Admin can change this.");
   });
   it("groups by area in a fixed order and puts unknown keys under Other", () => {
     expect(areaOf("otp_valid_minutes")).toBe("OTP and sign-in");

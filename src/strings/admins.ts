@@ -1,7 +1,7 @@
 // Admin UI is English only (Question 4). Strings for TE-19: admin accounts, created by a super admin only.
 export const admins = {
-  nav: "Admins",
-  title: "Admins",
+  nav: "Team",
+  title: "Team",
   help: "Only a super admin creates accounts. Every new account gets a temporary password, shown once, and must change it at first sign-in. At most 2 super admins.",
   roles: { super_admin: "Super admin", ops: "Operations", support: "Support", finance: "Finance" } as Record<string, string>,
   statuses: { active: "Active", disabled: "Disabled", invited: "Invited" } as Record<string, string>,
