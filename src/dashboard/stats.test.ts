@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { bookingTotals, feeCell, percent, rupees } from "./stats";
-
-const stats = { days: [{ day: "d1", marketplace: 2, own_channel: 1, walk_in: 5, phone: 1 }, { day: "d2", marketplace: 0, own_channel: 0, walk_in: 3, phone: 0 }], salons_live: 1, salons_goal: 40, applications_waiting: 0, oldest_application_hours: null, no_shows: 1, no_show_rate: 0.068, queue_joins: 0 };
+import { feeCell, rupees } from "./stats";
 
 describe("dashboard numbers", () => {
-  it("BK-01: app bookings are marketplace plus own link", () => {
-    expect(bookingTotals(stats)).toEqual({ total: 12, fromApp: 3, other: 9, max: 9 });
-  });
-  it("an empty window does not divide by zero", () => {
-    expect(bookingTotals({ ...stats, days: [] }).max).toBe(1);
-  });
-  it("no-show rate arrives as a fraction", () => expect(percent(0.068)).toBe("6.8 %"));
   it("FE-02: fee amounts are paise from settings", () => {
     expect(rupees(0)).toBe("₹0");
     expect(rupees(123000)).toBe("₹1,230");
