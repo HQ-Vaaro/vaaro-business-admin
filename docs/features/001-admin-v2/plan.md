@@ -4,7 +4,7 @@ Spec: `spec.md`. Backend gaps: `BACKEND-NEEDS.md`. Design source: `HQ-Vaaro/vaar
 
 ## Approach
 - Plain CSS (TE-06). `app/globals.css` gets the HANDOFF §2 tokens as CSS variables and a small component layer (`.btn`, `.pill`, `.field`, `.otp`, `.tbl`, `.dlg`, `.tear`, `.ticket`). React components in `src/ui/` render that markup; no CSS-in-JS, no icon library (inline SVG paths from `lib.js` / `lib-admin-shell.js`).
-- Poppins 400 + 600 only via `next/font` (self-hosted). Drop Hind Vadodara and weight 500.
+- Poppins 400 + 600 only via `next/font` (self-hosted); weight 500 dropped. Hind Vadodara 400 kept, not preloaded, for Gujarati rows only.
 - Logo: the mark (ring + V) as inline SVG from the design; the wordmark is typeset "vaaro" (blocked on input: wordmark SVG, HANDOFF §7).
 - Visual checks: Playwright screenshots at 1440x900 and 1024x768 per built screen, kept as baselines in `e2e/visual.spec.ts-snapshots`; PR description shows them beside the design PNG (`docs/design-compare/`). A pixel diff against the design is not possible (seeded data differs from STORY data); computed-style tests check the measurable parts.
 

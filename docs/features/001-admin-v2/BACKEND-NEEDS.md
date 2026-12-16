@@ -20,6 +20,7 @@ Tags: **rule ok** = a decided rule covers it, build it. **needs /rule** = open p
 | N-10 | Salon detail fields | A-036, A-040 | rule ok, verify/extend |
 | N-11 | Suspend preview (who is told) | A-038, A-039 | rule ok (PR-21), new |
 | N-12 | Bell count source | every page | **needs decision** |
+| N-13 | `rewards_enabled` settings row (Pilot mode chip) | every page | rule ok (FE-10), new |
 
 ## N-01 Contract sync (already built in `vaaro`)
 `20261212000084_admin_recovery.sql` has `admin_recovery_codes_generate()`, `admin_recovery_codes_left()`, `admin_reset_mfa(target uuid, reason text)` and the `admin-recovery` / `admin-reset-mfa` Edge Functions; 081 `admin_customer_block/unblock`; 082 `admin_customer_export`, `admin_fee_ledger`; 083 categories; 085 `admin_proof_access`, `admin_salon_detail` (changed); 086 `admin_suspend_salon` (one message). This repo's types stop at 067 (+ some 080). Ask: once `feat/phase-1a` is on `main`, bump `db-contract.json` and regenerate types. Needed for "Use a recovery code" (A-004, A-008).
@@ -77,3 +78,6 @@ Confirm `admin_salon_detail` (085) returns: `live_since`, `bookings_28d {total, 
 
 ## N-12 Bell count
 The top bar bell shows a number (3) in the design; no rule or screen says what it counts. Proposal: the same items as "Also needs you" for this role. Until decided the bell has no count.
+
+## N-13 `rewards_enabled` setting (FE-10)
+The top bar shows "Pilot mode" on every page (design). FE-10 names the switch `rewards_enabled` (false in the pilot), but no settings row exists. Add it to `admin_settings` (super_admin only, audited like every setting) and expose it in `admin_me()` (one boolean, so the shell needs no extra call). Until then the chip is fixed to Pilot mode with a `shortcut:` comment.

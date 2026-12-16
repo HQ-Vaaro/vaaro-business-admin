@@ -18,7 +18,7 @@ Ops and the founders run the pilot from this panel 8 hours a day. The approved r
 8. **Settings (A-043..A-045).** Rows with rule IDs, one edit dialog (value, reason, code), history.
 
 ## Requirements
-- FR-1 Tokens, type and shape exactly as `HANDOFF.md` §2 (colours, Poppins 400/600 only, 24/19/16/14/13/12 scale, radii 8/10/12/6, control heights). Self-hosted Poppins via `next/font` (no runtime Google call). Hind Vadodara is dropped (Admin English only, PR-19).
+- FR-1 Tokens, type and shape exactly as the approved screens and `HANDOFF.md` §2 (where they differ, the screens win: page titles are 20 px in every screen, HANDOFF says 24) (colours, Poppins 400/600 only, 24/19/16/14/13/12 scale, radii 8/10/12/6, control heights). Self-hosted Poppins 400/600 via `next/font` (no runtime Google call). Hind Vadodara stays only for the Gujarati text in catalogue and WhatsApp template rows (400, not preloaded).
 - FR-2 Shell per scenario 1. Nav groups and labels from the design; role visibility from the database capabilities (`visibleNav`), never from the link alone.
 - FR-3 Every route keeps working. Routes with no approved screen (`/cities`, `/templates`, `/flags`, `/questions`, `/reports`, `/customers`, `/ratings`, `/privacy`, `/admins`, `/catalogue`, `/revenue`) get the shell, tokens and components only (TE-21 "same design language"); their content layout is not redesigned in this feature.
 - FR-4 Status is never colour alone: every pill has an icon and a word (WCAG 1.4.1).
