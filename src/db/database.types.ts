@@ -593,6 +593,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"review_locks": {
+                  Row: {
+                    "admin_id": string,"opened_at": string,"salon_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"opened_at"?: string,"salon_id": string
+                  }
+                  Update: {
+                    "admin_id"?: string,"opened_at"?: string,"salon_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_locks_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_locks_salon_id_fkey"
+      columns: ["salon_id"]
+isOneToOne: true
+      referencedRelation: "salons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"reviewer_phones": {
                   Row: {
                     "phone": string
@@ -994,6 +1020,17 @@ isOneToOne: false
 "admin_add_city":
 { Args: { "p_name": string,"p_reason": string,"p_state": string }; Returns: string
                            },
+"admin_appeal_decide":
+{ Args: { "p_appeal": string,"p_lift": boolean,"p_reason": string }; Returns: undefined
+                           },
+"admin_appeal_log":
+{ Args: { "p_kind": string,"p_note": string,"p_subject": string }; Returns: string
+                           },
+"admin_appeals_list":
+{ Args: { "p_status"?: string }; Returns: {
+              "blocked_by_name": string,"decided_at": string,"decided_by_name": string,"decision_reason": string,"id": string,"kind": string,"logged_by_name": string,"note": string,"received_at": string,"status": string,"subject_id": string,"subject_name": string
+            }[]
+                           },
 "admin_assign_area_city":
 { Args: { "p_area": string,"p_city": string,"p_reason": string }; Returns: undefined
                            },
@@ -1159,13 +1196,22 @@ isOneToOne: false
 "admin_reveal_phone":
 { Args: { "p_reason": string,"p_target": string }; Returns: string
                            },
+"admin_review_next_free":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"admin_review_open":
+{ Args: { "p_salon": string }; Returns: Json
+                           },
 "admin_review_queue":
 { Args: { "p_after"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
-              "area": string,"has_front_photo": boolean,"home_based": boolean,"name": string,"overdue": boolean,"owner_name": string,"proof_types": (string)[],"resubmission": boolean,"salon_id": string,"submitted_at": string,"type": Database["public"]['Enums']["salon_type"],"waiting_hours": number
+              "area": string,"has_front_photo": boolean,"home_based": boolean,"locked_by_name": string,"name": string,"overdue": boolean,"owner_name": string,"proof_types": (string)[],"resubmission": boolean,"salon_id": string,"submitted_at": string,"type": Database["public"]['Enums']["salon_type"],"waiting_hours": number
             }[]
                            },
 "admin_review_salon":
 { Args: { "approve": boolean,"reason": string,"salon": string }; Returns: undefined
+                           },
+"admin_review_take_over":
+{ Args: { "p_reason": string,"p_salon": string }; Returns: undefined
                            },
 "admin_revoke_invite":
 { Args: { "invite_email": string,"reason": string }; Returns: undefined
@@ -1210,6 +1256,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "allowed": (string)[],"can_edit": boolean,"editable_by": (string)[],"key": string,"kind": string,"label": string,"last_changed_at": string,"last_changed_by": string,"launch_value": Json,"max_value": number,"min_value": number,"restart_note": string,"rule_id": string,"unit": string,"updated_at": string,"value": Json
             }[]
+                           },
+"admin_suspend_preview":
+{ Args: { "p_salon": string }; Returns: Json
                            },
 "admin_suspend_salon":
 { Args: { "p_reason": string,"p_salon": string }; Returns: undefined
@@ -1636,6 +1685,9 @@ isOneToOne: false
                            },
 "resume_bookings":
 { Args: { "salon": string }; Returns: undefined
+                           },
+"review_lock_holder":
+{ Args: { "p_salon": string }; Returns: string
                            },
 "rule_int":
 { Args: { "k": string }; Returns: number
