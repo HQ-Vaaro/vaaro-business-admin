@@ -21,7 +21,7 @@ test("ADM-03: the timeline shows six events in order with IST times, masked phon
   const s = await as(context, "support");
   await page.goto("/bookings");
   await page.getByLabel("Booking number").fill(b.id.slice(0, 8));
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator("tbody")).toContainText(b.customerLabel);
   await page.getByRole("link", { name: `Open booking ${b.id.slice(0, 8)}` }).click();
   await expect(page.locator(".timeline li strong")).toHaveText([

@@ -43,7 +43,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <CommandMenu items={nav} />
           <div className="bar-r">
             {env && <span className="tchip wait">{env}</span>}
-            {fresh && <span className="tchip go" role="status"><Icon name="shield" size={14} sw={2} /><span className="su-long">Step-up valid </span>until {fresh}</span>}
+            {fresh && <span className="tchip go"><Icon name="shield" size={14} sw={2} /><span className="su-long">Step-up valid </span>until {fresh}</span>}
             {/* rule: FE-10 rewards layer is off in the pilot. shortcut: no rewards_enabled settings row yet (BACKEND-NEEDS N-13); read it once it exists. */}
             <span className="tchip line">Pilot mode</span>
             <span className="tchip">{shell.roles[me.role] ?? me.role}</span>

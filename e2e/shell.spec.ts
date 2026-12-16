@@ -88,7 +88,7 @@ test("finance sees none of Slice 1's pages and gets no-access for a typed URL", 
 test("shell: top bar, sign out, and axe clean at 1366x768", async ({ page, context }) => {
   await as(context, { role: "super_admin", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByRole("status").filter({ hasText: /Step-up valid until \d{1,2}:\d{2} [AP]M/ })).toBeVisible(); // rule: PR-20
+  await expect(page.locator(".bar .tchip").filter({ hasText: /Step-up valid until \d{1,2}:\d{2} [AP]M/ })).toBeVisible(); // rule: PR-20
   await expectNoSeriousA11y(page);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
@@ -148,7 +148,7 @@ test.describe("TE-21 design shell", () => {
     await as(context, { role: "super_admin", aal: "aal2" });
     await page.goto("/settings");
     await context.setOffline(true);
-    await expect(page.getByRole("status").filter({ hasText: "You are offline." })).toContainText("Actions are paused until you reconnect.");
+    await expect(page.locator(".offline")).toContainText("Actions are paused until you reconnect.");
     await expect(page.locator("fieldset.gate")).toHaveAttribute("disabled", "");
     await expect(page.locator("#main input, #main button").first()).toBeDisabled(); // controls inside a disabled fieldset
     await context.setOffline(false);

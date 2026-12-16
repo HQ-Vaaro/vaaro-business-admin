@@ -44,7 +44,7 @@ test("ADM-02: search by name, exact phone and last four; phones are masked", asy
   await page.goto("/customers");
   for (const q of [c.first, c.phone, c.digits.slice(-4)]) {
     await page.getByLabel(/Search by/).fill(q);
-    await page.getByRole("button", { name: "Search" }).click();
+    await page.getByRole("button", { name: "Search", exact: true }).click();
     await expect(page.getByRole("link", { name: new RegExp(c.first) }).first()).toBeVisible();
   }
   await expect(page.locator("tbody")).toContainText(`••${c.digits.slice(-3)}`);
@@ -58,7 +58,7 @@ test("ADM-02 / DA-03: no full phone in the page or any response before reveal; o
   page.on("response", async (r) => { if (r.url().includes("/rest/v1/rpc/")) bodies.push(await r.text().catch(() => "")); });
   await page.goto("/customers");
   await page.getByLabel(/Search by/).fill(c.phone);
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: new RegExp(c.first) }).click();
   await page.getByLabel("Reason").fill("caller verification");
   await page.getByRole("button", { name: "Open customer" }).click();
@@ -110,7 +110,7 @@ test("DA-03: ops has no Reveal button and no customer page; its direct reveal ca
   await page.goto("/customers");
   await expect(page.getByLabel(/last four digits/)).toBeVisible();
   await page.getByLabel(/last four/).fill(c.digits.slice(-4));
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator("tbody")).toContainText(c.first);
   await expect(page.getByRole("link", { name: new RegExp(c.first) })).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Reveal phone" })).toHaveCount(0);
@@ -132,7 +132,7 @@ test("DA-12: a walk-in customer cannot be found", async ({ page, context }) => {
   await as(context, "support");
   await page.goto("/customers");
   await page.getByLabel(/Search by/).fill(tag);
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText(/No customers match/)).toBeVisible();
 });
 
@@ -148,7 +148,7 @@ test("salon search: status filter, masked owner phone, keyboard only, axe, small
   await page.keyboard.press("Enter");
   await expect(page.locator("table, p:has-text('No salons match')").first()).toBeVisible();
   await page.getByLabel("Status").selectOption("pending");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.locator("tbody tr").first().or(page.getByText("No salons match"))).toBeVisible();
   expect(await page.locator("tbody").allTextContents()).not.toContain("+91 9");
   await expectNoSeriousA11y(page);

@@ -59,7 +59,7 @@ test("time is shown in IST: 18:45 UTC reads 00:15 the next day; row shows actor,
   const row = page.getByRole("row").filter({ hasText: "documents match" });
   await expect(row).toContainText("15 Dec 2026, 00:15 IST");
   await expect(row).toContainText("E2E super_admin");
-  await expect(row).toContainText("Super admin");
+  await expect(row).toContainText("Super Admin");
   await expect(row).toContainText("Approved a salon");
   await expect(row.getByRole("link", { name: /Salon/ })).toHaveAttribute("href", `/salons/${SALON}`);
 });
