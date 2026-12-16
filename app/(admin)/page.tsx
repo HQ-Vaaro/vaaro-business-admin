@@ -5,7 +5,7 @@ import { serverClient } from "../../src/supabase/server";
 import { auditLog, dashboardStats, dpdpQueue, feePreview, ratingsQueue, templatesList } from "../../src/admin-client";
 import { countLabel, safe } from "../../src/dashboard/summary";
 import { bookingTotals, feeCell, percent, rupees } from "../../src/dashboard/stats";
-import { formatIst } from "../../src/audit/query";
+import { actionWords, formatIst } from "../../src/audit/query";
 import { waitingLabel } from "../../src/queue/format";
 import { NotConnected, PageHead } from "../../src/ui";
 
@@ -64,7 +64,7 @@ export default async function Home() {
       <div className="row">
         <section className="card grow2" aria-labelledby="act"><h2 id="act">Recent activity</h2>
           {activity === null ? <p className="muted">The audit log is for super admins.</p> : activity.length === 0 ? <p className="muted">No activity yet.</p> : activity.map((a) => (
-            <div className="li" key={a.id}><span>{a.actor_name ?? "System"} · {a.action}</span><span className="lbl">{formatIst(a.created_at)}</span></div>
+            <div className="li" key={a.id}><span>{a.actor_name ?? "System"} · {actionWords(a.action)}</span><span className="lbl">{formatIst(a.created_at)}</span></div>
           ))}
           {activity && <Link href="/audit" className="lbl ul">Full audit log</Link>}
         </section>
