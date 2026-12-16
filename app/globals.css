@@ -49,7 +49,7 @@ kbd { font: 600 12px/1 var(--font); color: var(--grey); background: #fff; border
 .icon-btn { width: 40px; height: 40px; min-height: 0; padding: 0; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-ctl); background: transparent; border: 1px solid transparent; color: var(--grey); }
 .icon-btn:hover { background: var(--cream); }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
-.col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.col { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow-x: clip; } /* the tear line's right notch must not widen the page (A11Y-03); clip keeps the sticky bar */
 .bar { position: relative; height: var(--bar-h); flex: none; background: #fff; border-bottom: 2px dashed var(--tear); display: flex; align-items: center; gap: 16px; padding: 0 24px; }
 .bar::before, .bar::after { content: ""; position: absolute; bottom: -10px; width: 18px; height: 18px; border-radius: 50%; background: var(--cream); border: 1px solid var(--line); }
 .bar::before { left: -9px; } .bar::after { right: -9px; }
@@ -199,7 +199,6 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   .bar { height: auto; flex-wrap: wrap; padding: 10px 16px; gap: 10px; }
   .bar-search { width: 100%; order: 3; }
   .bar-crumb { display: none; }
-  .col { overflow-x: clip; } /* the tear line's right notch must not widen the page (A11Y-03) */
   .bar-r { flex: 1 0 100%; flex-wrap: wrap; justify-content: flex-start; white-space: normal; }
   .bar .su-long { display: none; }
   main { padding-left: 16px; padding-right: 16px; }
