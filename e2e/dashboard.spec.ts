@@ -25,12 +25,35 @@ test("A-011 / ADM-01: the oldest waiting salon heads the review ticket and Revie
   await expect(page).toHaveURL(new RegExp(`/salons/${salon.id}$`));
 });
 
-test("A-011: KPIs and the chart without a backend say so in text; the bell target is on the page", async ({ page, context }) => {
+test("A-011 / PR-24: the week's figures come from admin_dashboard_week: KPIs, both funnels, the bell target", async ({ page, context }) => {
   const s = await signInAs(context, { role: "ops", aal: "aal2" });
   cleanups.push(s.cleanup);
   const salon = await seedSalon({ name: `Dash ${Date.now()}`, status: "live" });
   cleanups.push(() => removeSalon(salon));
   await page.goto("/");
-  await expect(page.getByText("Not connected yet").first()).toBeVisible(); // TODO(BACKEND-NEEDS N-03)
+  const kpi = (label: string) => page.locator(".ktile").filter({ hasText: label }).locator(".ktile-n");
+  await expect(kpi("Weekly active salons")).toHaveText(/^\d+$/);
+  await expect(kpi("Repeat rate (28 days)")).toHaveText(/^\d+%$/);
+  await expect(kpi("Bookings and walk-ins")).toHaveText(/^\d+$/);
+  await expect(page.locator(".ktile").filter({ hasText: "Weekly active salons" })).toContainText(/of \d+ live/);
+  const onboarding = page.getByRole("region", { name: "Salon onboarding, pilot to date" });
+  for (const step of ["Started sign-up", "Sent for review", "Approved", "Live now", "Requests sent", "Accepted", "Visit done"]) await expect(onboarding.getByText(step)).toBeVisible();
   await expect(page.locator("#needs-you")).toHaveCount(1); // the bell's target
+});
+
+test("PR-29: the bell and the Salon approvals badge count salons waiting on ops", async ({ page, context }) => {
+  const s = await signInAs(context, { role: "ops", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  const salon = await seedSalon({ name: `Bell ${Date.now()}`, hoursAgo: 2 });
+  cleanups.push(() => removeSalon(salon));
+  await page.goto("/");
+  await expect(page.getByRole("link", { name: /^Notifications: \d+ waiting on you$/ })).toBeVisible();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: /Salon approvals \d+/ })).toBeVisible();
+});
+
+test("FE-10: the Pilot mode chip shows while the rewards layer is off", async ({ page, context }) => {
+  const s = await signInAs(context, { role: "super_admin", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  await page.goto("/");
+  await expect(page.locator(".bar .tchip", { hasText: "Pilot mode" })).toBeVisible();
 });

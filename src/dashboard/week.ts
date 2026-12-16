@@ -22,18 +22,6 @@ export function lastFullWeek(nowMs: number): Week {
   return { start: iso(start), end: iso(end), label };
 }
 
-type Day = { day: string; marketplace: number; own_channel: number; walk_in: number; phone: number };
-/** BK-01: bookings in the week by the source fixed at creation. */
-export function weekBookings(days: Day[], w: Pick<Week, "start" | "end">) {
-  const t = { total: 0, marketplace: 0, own_channel: 0, walk_in: 0, phone: 0 };
-  for (const d of days) {
-    if (d.day < w.start || d.day > w.end) continue;
-    t.marketplace += d.marketplace; t.own_channel += d.own_channel; t.walk_in += d.walk_in; t.phone += d.phone;
-  }
-  t.total = t.marketplace + t.own_channel + t.walk_in + t.phone;
-  return t;
-}
-
 /** PR-22 flagged ratings come one row per rating; the dashboard lists each salon once with its average, lowest first. */
 export function flaggedSalons(rows: { salon_id: string; salon_name: string; avg_stars: number }[]) {
   const m = new Map<string, { id: string; name: string; average: number }>();
@@ -58,4 +46,21 @@ export function againstPlan(active: number, plan: number | null): string {
   if (plan == null) return "–";
   const d = active - plan;
   return d === 0 ? "on plan" : d < 0 ? `${-d} behind` : `${d} ahead`;
+}
+
+/** "2 Nov" for a week's Monday (chart axis, A-011). */
+export const dayMonth = (isoDate: string) => `${Number(isoDate.slice(8, 10))} ${MONTHS[Number(isoDate.slice(5, 7)) - 1]}`;
+
+/** "55 min", "3 h 40 min", "1 d 1 h" as drawn on A-011. */
+export function duration(minutes: number): string {
+  const m = Math.max(0, Math.round(minutes));
+  if (m < 60) return `${m} min`;
+  if (m < 1440) return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
+  return `${Math.floor(m / 1440)} d ${Math.floor((m % 1440) / 60)} h`;
+}
+
+/** Funnel rows as a share of the first step (A-011 onboarding and marketplace panels). */
+export function funnel(steps: [label: string, n: number][]) {
+  const first = steps[0]?.[1] ?? 0;
+  return steps.map(([label, n]) => ({ label, n, pct: first ? Math.round((n / first) * 100) : 0 }));
 }

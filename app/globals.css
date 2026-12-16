@@ -62,7 +62,8 @@ kbd { font: 600 12px/1 var(--font); color: var(--grey); background: #fff; border
 .tchip.line { background: transparent; border: 1px solid var(--edge); color: var(--ink2); }
 .tchip.go { background: var(--green-t); color: var(--green-ink); }
 .tchip.wait { background: var(--amber-t); color: var(--amber); }
-.bell { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #fff; color: var(--ink); }
+.bell { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; border-radius: var(--r-ctl); border: 1px solid var(--edge); background: #fff; color: var(--ink); position: relative; }
+.bell-n { position: absolute; top: -7px; right: -7px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: var(--r-pill); background: var(--red); color: #fff; font-size: 11px; font-weight: 600; display: inline-flex; align-items: center; justify-content: center; border: 2px solid var(--cream); }
 main { flex: 1; padding: 20px 24px 24px; width: 100%; min-width: 0; overflow-x: auto; position: relative; scroll-padding-bottom: 96px; }
 .gate { display: contents; }
 .offline { display: flex; align-items: center; gap: 10px; margin: -20px -24px 16px; padding: 9px 24px; background: var(--ink); color: #fff; font-size: 13px; }
@@ -349,3 +350,13 @@ a.needs-row:hover .needs-t b { text-decoration: underline; }
   .tk-wait { width: auto; }
   .tk-name { white-space: normal; }
 }
+
+/* A-011 funnels: label, bar, count and share */
+.fnl { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.fnl li { display: grid; grid-template-columns: 136px 1fr 72px; align-items: center; gap: 12px; font-size: 13px; }
+.fnl-bar { height: 8px; border-radius: 4px; background: var(--chip); overflow: hidden; }
+.fnl-bar i { display: block; height: 100%; background: var(--ink); border-radius: 4px; }
+.fnl-bar i.go { background: var(--green); }
+.fnl-n { text-align: right; color: var(--grey); }
+.fnl-n b { color: var(--ink); font-weight: 600; }
+.pnl-sub { font-size: 13px; font-weight: 600; margin: 20px 0 12px; padding-top: 16px; border-top: 1px solid var(--line); }
