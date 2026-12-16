@@ -37,5 +37,5 @@ Need an asset from the designer:
 - Login screen: dark brand panel with three promises on the left, "Staging" chip. Built is a single card. This is a layout-only change once the logo is supplied.
 
 ## Capture notes
-- Error state: no `error.tsx` or `loading.tsx` exists in `app/`. A server-side failure shows the framework's default error page (English, unstyled, no menu), and slow pages show nothing until ready. Not fixed here; suggested as one small follow-up (`app/(admin)/error.tsx` and `loading.tsx` using existing tokens). Browser-side request blocking does not reach server-side fetches, so the error page could not be provoked from Playwright without breaking the local database.
+- Error state: `app/(admin)/error.tsx` now shows a plain-words message and Try again inside the shell. There is deliberately no `loading.tsx`: it makes Next stream the page before `notFound()` runs, so an unknown id would answer 200 instead of 404 (`bookings.spec` catches this). Browser-side request blocking does not reach server-side fetches, so the error page itself was only checked by a unit test, not provoked in a browser.
 - The `/settings` capture at 1440 px landed on the sign-in page once (the local stack was under load and the session lookup timed out); the Settings pair uses the capture from the earlier run, with no seeded rows.
