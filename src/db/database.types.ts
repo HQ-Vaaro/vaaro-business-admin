@@ -145,14 +145,14 @@ isOneToOne: false
                   ]
                 },"audit_log": {
                   Row: {
-                    "action": string,"actor_id": string | null,"actor_role": string | null,"created_at": string,"id": number,"ip_hash": string | null,"prev_hash": string | null,"reason": string | null,"target_id": string | null,"target_table": string | null,"audit_row_hash": string | null
+                    "action": string,"actor_id": string | null,"actor_role": string | null,"after": Json | null,"before": Json | null,"created_at": string,"id": number,"ip_hash": string | null,"prev_hash": string | null,"reason": string | null,"target_id": string | null,"target_table": string | null,"audit_row_hash": string | null
                   }
                   ComputedFields: "audit_row_hash"
                   Insert: {
-                    "action": string,"actor_id"?: string | null,"actor_role"?: string | null,"created_at"?: string,"id"?: never,"ip_hash"?: string | null,"prev_hash"?: string | null,"reason"?: string | null,"target_id"?: string | null,"target_table"?: string | null
+                    "action": string,"actor_id"?: string | null,"actor_role"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"id"?: never,"ip_hash"?: string | null,"prev_hash"?: string | null,"reason"?: string | null,"target_id"?: string | null,"target_table"?: string | null
                   }
                   Update: {
-                    "action"?: string,"actor_id"?: string | null,"actor_role"?: string | null,"created_at"?: string,"id"?: never,"ip_hash"?: string | null,"prev_hash"?: string | null,"reason"?: string | null,"target_id"?: string | null,"target_table"?: string | null
+                    "action"?: string,"actor_id"?: string | null,"actor_role"?: string | null,"after"?: Json | null,"before"?: Json | null,"created_at"?: string,"id"?: never,"ip_hash"?: string | null,"prev_hash"?: string | null,"reason"?: string | null,"target_id"?: string | null,"target_table"?: string | null
                   }
                   Relationships: [
                     
@@ -229,9 +229,9 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number,"booking_needs_attention": boolean | null
+                    "code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number,"booking_message_vars": Json | null,"booking_needs_attention": boolean | null
                   }
-                  ComputedFields: "booking_needs_attention"
+                  ComputedFields: "booking_message_vars" | "booking_needs_attention"
                   Insert: {
                     "code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"price_paise"?: number | null,"salon_id": string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
                   }
@@ -999,7 +999,7 @@ isOneToOne: false
                            },
 "admin_audit_log":
 { Args: { "p_action": string,"p_actor": string,"p_after": number,"p_from": string,"p_limit"?: number,"p_target_id": string,"p_target_table": string,"p_to": string }; Returns: {
-              "action": string,"actor_id": string,"actor_name": string,"actor_role": string,"created_at": string,"id": number,"reason": string,"target_id": string,"target_table": string
+              "action": string,"actor_id": string,"actor_name": string,"actor_role": string,"after": Json,"before": Json,"created_at": string,"id": number,"reason": string,"target_id": string,"target_label": string,"target_table": string
             }[]
                            },
 "admin_bell":
@@ -1007,6 +1007,9 @@ isOneToOne: false
                            },
 "admin_booking_timeline":
 { Args: { "p_booking": string }; Returns: Json
+                           },
+"admin_cancel_booking":
+{ Args: { "p_booking": string,"p_note": string,"p_reason_code": string }; Returns: Json
                            },
 "admin_category_archive":
 { Args: { "p_archived"?: boolean,"p_key": string,"p_reason"?: string }; Returns: undefined
@@ -1143,6 +1146,9 @@ isOneToOne: false
 { Args: { "p_city"?: string,"p_days"?: number,"p_limit"?: number }; Returns: {
               "bookings": number,"done": number,"service": string
             }[]
+                           },
+"admin_resend_confirmation":
+{ Args: { "p_booking": string,"p_reason": string }; Returns: undefined
                            },
 "admin_reset_mfa":
 { Args: { "reason": string,"target": string }; Returns: undefined
@@ -1290,6 +1296,9 @@ isOneToOne: false
                            },
 "booking_customer_phone":
 { Args: { "booking_id": string }; Returns: string
+                           },
+"booking_message_vars":
+{ Args: { "b": Omit<Database["public"]['Tables']["bookings"]['Row'], Database["public"]['Tables']["bookings"]['ComputedFields']> }; Returns: Json
                            },
 "booking_needs_attention":
 { Args: { "b": Omit<Database["public"]['Tables']["bookings"]['Row'], Database["public"]['Tables']["bookings"]['ComputedFields']> }; Returns: boolean
