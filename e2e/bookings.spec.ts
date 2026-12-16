@@ -28,7 +28,7 @@ test("ADM-03: the timeline shows six events in order with IST times, masked phon
     "Created as requested", "requested to requested", "requested to accepted", "accepted to arrived", "arrived to done", "done to done",
   ]);
   await expect(page.locator(".timeline li").first()).toContainText("2026-12-09 09:30 IST"); // 04:00 UTC
-  await expect(page.getByText("Marketplace")).toBeVisible();
+  await expect(page.locator("#main").getByText(/^Marketplace/)).toBeVisible();
   expect(await page.content()).not.toContain("9000000001");
   const rows = await service().db.from("audit_log").select("id").eq("action", "booking_opened").eq("target_id", b.id).eq("actor_id", s.userId);
   expect(rows.data?.length).toBe(1);

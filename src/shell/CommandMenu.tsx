@@ -14,9 +14,10 @@ export function CommandMenu({ items }: { items: Item[] }) {
   const router = useRouter();
   const [q, setQ] = useState("");
   const [at, setAt] = useState(0);
+  const [shown, setShown] = useState(false); // the list exists only while the menu is open
   const hits = items.filter((i) => i.label.toLowerCase().includes(q.trim().toLowerCase()));
 
-  const open = () => { setQ(""); setAt(0); dlg.current?.showModal(); };
+  const open = () => { setQ(""); setAt(0); setShown(true); dlg.current?.showModal(); };
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); open(); }
@@ -33,7 +34,7 @@ export function CommandMenu({ items }: { items: Item[] }) {
         <span>Search salons, customers, bookings</span>
         <kbd>Ctrl K</kbd>
       </button>
-      <dialog ref={dlg} className="cmd" aria-label="Go to a page">
+      <dialog ref={dlg} className="cmd" aria-label="Go to a page" onClose={() => setShown(false)}>
         <input
           type="search"
           aria-label="Page name"
@@ -50,7 +51,7 @@ export function CommandMenu({ items }: { items: Item[] }) {
             if (e.key === "Enter" && hits[at]) { e.preventDefault(); go(hits[at].href); }
           }}
         />
-        <ul id="cmd-list" role="listbox" aria-label="Pages">
+        {shown && <ul id="cmd-list" role="listbox" aria-label="Pages">
           {hits.map((i, n) => (
             <li key={i.href} role="presentation">
               <a id={`cmd-${n}`} role="option" aria-selected={n === at} href={i.href} onClick={(e) => { e.preventDefault(); go(i.href); }}>
@@ -59,7 +60,7 @@ export function CommandMenu({ items }: { items: Item[] }) {
             </li>
           ))}
           {hits.length === 0 && <li className="lbl" role="presentation" style={{ padding: "8px 10px" }}>No page matches.</li>}
-        </ul>
+        </ul>}
       </dialog>
     </>
   );
