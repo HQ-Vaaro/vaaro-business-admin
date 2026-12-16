@@ -29,9 +29,9 @@ const newPassword = () => `Aa1-${randomUUID()}`; // 12+ characters, letters and 
 
 async function signInThroughUi(page: Page, email: string, password: string) {
   await page.goto("/login");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(password);
-  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Password", { exact: true }).fill(password);
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
 }
 
 test("TE-19: a Super Admin creates an ops user; the temporary password shows once; the new user changes it, enrols TOTP and sees only ops pages", async ({ page, context, browser }) => {
@@ -71,8 +71,8 @@ test("TE-19: a Super Admin creates an ops user; the temporary password shows onc
     await expect(p).toHaveURL(/\/mfa$/);
     await expect(p.getByRole("heading", { name: "Set up your authenticator app" })).toBeVisible();
     const secret = (await p.locator("code").textContent())!.trim();
-    await p.getByLabel("6-digit code").fill(totp(secret));
-    await p.getByRole("button", { name: "Verify" }).click();
+    await p.getByLabel("Authenticator code").fill(totp(secret));
+    await p.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(p).toHaveURL(/\/change-password$/);
     await p.goto("/salons"); // every admin page redirects until the password is changed
     await expect(p).toHaveURL(/\/change-password$/);
@@ -129,8 +129,8 @@ test("TE-19: sign in with email and password, then the authenticator code opens 
   await context.clearCookies();
   await signInThroughUi(page, email, password);
   await expect(page).toHaveURL(/\/mfa$/);
-  await page.getByLabel("6-digit code").fill(totp(secret));
-  await page.getByRole("button", { name: "Verify" }).click();
+  await page.getByLabel("Authenticator code").fill(totp(secret));
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
 });
 
@@ -138,10 +138,12 @@ test("TE-19: a wrong password and an unknown email give the same generic message
   const { email } = await as(context, { role: "ops", aal: "aal1", enrolled: true });
   await context.clearCookies();
   await signInThroughUi(page, email, newPassword());
-  const wrong = "Email or password is incorrect.";
-  await expect(page.locator("p[role=alert]")).toHaveText(wrong);
+  // A-002: one message for both, never which field was wrong
+  const wrong = "Email or password is not right";
+  await expect(page.locator("main [role=alert]")).toContainText(wrong);
+  await expect(page.getByLabel("Work email")).toHaveAttribute("aria-invalid", "true");
   await signInThroughUi(page, `nobody-${randomUUID()}@example.test`, newPassword());
-  await expect(page.locator("p[role=alert]")).toHaveText(wrong);
+  await expect(page.locator("main [role=alert]")).toContainText(wrong);
   await expect(page).toHaveURL(/\/login$/);
   await expectNoSeriousA11y(page);
 });

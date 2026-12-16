@@ -209,3 +209,75 @@ fieldset { min-width: 0; border: 0; padding: 0; margin: 0; }
   button, .btn, input:not([type="checkbox"]):not([type="radio"]), select, .nv { min-height: 44px; }
   input:not([type="checkbox"]):not([type="radio"]), select { height: 44px; }
 }
+
+/* ---------- access screens A-001..A-009 (lib-admin-shell.js centered) ---------- */
+.access { display: flex; min-height: 100vh; background: var(--cream); }
+.access-brand { width: 42%; flex: none; background: var(--ink); color: #fff; display: flex; flex-direction: column; justify-content: space-between; padding: 48px 56px; }
+.access-logo { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; letter-spacing: -.01em; }
+.access-tag { font-size: 12px; font-weight: 400; letter-spacing: 0; border: 1px solid rgba(255,255,255,.5); border-radius: var(--r-pill); padding: 3px 8px; }
+.access-mid { display: flex; flex-direction: column; gap: 28px; align-items: flex-start; }
+.access-line { margin: 0; font-size: 32px; line-height: 1.2; font-weight: 600; letter-spacing: -.02em; max-width: 360px; }
+.access-side { font-size: 13px; color: rgba(255,255,255,.78); }
+.ticket { position: relative; width: 280px; background: var(--cream); border-radius: 16px; padding: 20px 22px 18px; display: flex; flex-direction: column; gap: 2px; color: var(--ink); box-shadow: 0 24px 48px -20px rgba(0,0,0,.6); }
+.ticket::before, .ticket::after { content: ""; position: absolute; top: 104px; width: 18px; height: 18px; border-radius: 50%; background: var(--ink); }
+.ticket::before { left: -9px; } .ticket::after { right: -9px; }
+.ticket-k { font-size: 13px; color: var(--grey); }
+.ticket-n { font-size: 44px; line-height: 1.1; font-weight: 600; letter-spacing: -.02em; }
+.ticket-tear { display: block; margin: 22px 0 14px; border-top: 2px dashed var(--btn-line); }
+.ticket-live { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; }
+.ticket-live i { width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+.access-main { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 96px 40px 40px; min-width: 0; }
+.access-foot { font-size: 13px; color: var(--grey); }
+.acard { width: 420px; max-width: 100%; background: #fff; border: 1px solid var(--line); border-radius: var(--r-dlg); box-shadow: 0 1px 2px rgba(17,17,17,.04); padding: 28px; display: flex; flex-direction: column; gap: 18px; }
+.acard.wide { width: 440px; }
+.acard label { margin: 0 0 6px; }
+.acard .fld { display: flex; flex-direction: column; }
+.card-head { display: flex; flex-direction: column; gap: 4px; }
+.card-head h1 { margin: 0; }
+.card-head p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--grey); }
+.card-ic { width: 40px; height: 40px; border-radius: var(--r-card); display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--ink); }
+.card-ic.red { background: var(--red-t); color: var(--red); }
+.steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--grey); }
+.steps li { display: flex; align-items: center; gap: 6px; }
+.steps li.on { font-weight: 600; color: var(--ink); }
+.steps-n { width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: var(--chip); color: var(--grey); font-size: 12px; font-weight: 600; }
+.steps .on .steps-n { background: var(--ink); color: #fff; }
+.steps .done .steps-n { background: var(--green); color: #fff; }
+.steps-line { flex: 1; height: 1px; background: var(--line); }
+.ctl { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; background: #fff; border: 1px solid var(--edge); border-radius: var(--r-ctl); color: var(--grey); }
+.ctl:focus-within { border: 2px solid var(--ink); padding: 0 11px; box-shadow: var(--ring); }
+.ctl.is-bad { border-color: var(--red); }
+.ctl input { border: 0; height: 100%; padding: 0; min-width: 0; flex: 1; background: transparent; }
+.ctl input:focus { box-shadow: none; }
+.ctl .show { height: 28px; padding: 0 4px; background: none; border: 0; color: var(--ink); font-weight: 600; }
+.code { height: 52px; padding: 0 14px; font-size: 24px; font-weight: 600; letter-spacing: .28em; }
+.code::placeholder { font-size: 15px; font-weight: 400; letter-spacing: 0; }
+.code:focus { border-width: 2px; padding: 0 13px; }
+.help { display: flex; gap: 5px; align-items: flex-start; font-size: 13px; line-height: 1.4; color: var(--grey); margin: 6px 0 0; }
+.help.is-bad { color: var(--red); }
+.help svg { flex: none; margin-top: 1px; }
+.alert { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-ctl); background: var(--red-t); border: 1px solid #EDBDB7; color: var(--red); }
+.alert b { font-size: 13px; } .alert p { margin: 2px 0 0; font-size: 13px; line-height: 1.5; color: #2A2A2A; }
+.alert svg { flex: none; margin-top: 2px; }
+.full { width: 100%; height: 40px; }
+.rule { display: block; height: 1px; background: var(--line); border: 0; margin: 0; }
+.fine { font-size: 12px; line-height: 1.45; color: var(--grey); margin: 0; }
+.links { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+.linkbtn { height: auto; min-height: 24px; padding: 0; background: none; border: 0; color: var(--grey); font-weight: 400; }
+.linkbtn:hover { background: none; color: var(--ink); }
+.todo-steps { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; font-size: 13px; line-height: 1.5; }
+.todo-steps li { display: flex; gap: 10px; }
+.todo-steps b { width: 20px; height: 20px; border-radius: 50%; background: var(--chip); font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; margin-top: 1px; }
+.btn-row { display: flex; gap: 8px; } .btn-row > :first-child { flex: 1; } .btn-row > * { height: 40px; }
+@media (max-width: 1100px) {
+  .access-brand { width: 300px; padding: 40px 28px; }
+  .access-line { font-size: 24px; max-width: 240px; }
+}
+@media (max-width: 760px) {
+  .access { flex-direction: column; }
+  .access-brand { width: auto; padding: 20px; }
+  .access-mid, .access-side { display: none; }
+  .access-main { padding: 32px 16px; }
+}
+.contents { display: contents; }
+.code.ctl-bad { border-color: var(--red); }

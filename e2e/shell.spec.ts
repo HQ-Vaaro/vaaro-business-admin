@@ -20,7 +20,7 @@ test.describe("AUTH-09: password user + TOTP", () => {
       await page.goto(path);
       await expect(page).toHaveURL(/\/mfa$/);
     }
-    await expect(page.getByRole("heading", { name: "Enter your code" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Enter your authenticator code" })).toBeVisible();
     // the database refuses too: an aal1 token calls admin_me and gets 42501
     const token = JSON.parse(Buffer.from((await context.cookies()).map((c) => c.value).join("").replace(/^base64-/, ""), "base64url").toString()).access_token as string;
     const r = await page.request.post(`${process.env.E2E_SUPABASE_URL ?? "http://127.0.0.1:54321"}/rest/v1/rpc/admin_me`, {
@@ -34,14 +34,43 @@ test.describe("AUTH-09: password user + TOTP", () => {
   test("a wrong code stays on the step, the right code opens the shell", async ({ page, context }) => {
     const s = await as(context, { role: "ops", aal: "aal1", enrolled: true });
     await page.goto("/");
-    await page.getByLabel("6-digit code").fill("000000");
-    await page.getByRole("button", { name: "Verify" }).click();
-    await expect(page.locator("p[role=alert]")).toContainText("did not match");
+    // A-004: wrong code keeps the step, red field, one message
+    await page.getByLabel("Authenticator code").fill("000 000");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.locator("main [role=alert]")).toHaveText("That code is not right. Wait for the next code and try again.");
+    await expect(page.getByLabel("Authenticator code")).toHaveAttribute("aria-invalid", "true");
+    await expectNoSeriousA11y(page);
     await expect(page).toHaveURL(/\/mfa$/);
-    await page.getByLabel("6-digit code").fill(totp(s.secret));
-    await page.getByRole("button", { name: "Verify" }).click();
+    await page.getByLabel("Authenticator code").fill(totp(s.secret));
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  });
+
+  test("A-008: when Auth refuses more code tries (429) the locked-out page shows what to do and a way back", async ({ page, context }) => {
+    await as(context, { role: "ops", aal: "aal1", enrolled: true });
+    await page.goto("/mfa");
+    // shortcut: Auth's rate limit stands in for the account lock until BACKEND-NEEDS N-02; simulate its answer
+    await page.route("**/auth/v1/factors/*/verify", (r) => r.fulfill({ status: 429, contentType: "application/json", body: '{"code":"over_request_rate_limit","msg":"too many"}' }));
+    await page.getByLabel("Authenticator code").fill("111111");
+    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "This account is locked", level: 1 })).toBeVisible();
+    await expect(page.getByText("Ask the other Super Admin to reset your authenticator.")).toBeVisible();
+    await expectNoSeriousA11y(page);
+    await page.getByRole("button", { name: "Back to sign in" }).click();
+    await expect(page).toHaveURL(/\/login$/);
+  });
+
+  test("A-003: Sign in stays off until all 6 digits are typed; a pasted code with a space works", async ({ page, context }) => {
+    await as(context, { role: "ops", aal: "aal1", enrolled: true });
+    await page.goto("/mfa");
+    const code = page.getByLabel("Authenticator code");
+    await expect(code).toHaveAttribute("autocomplete", "one-time-code");
+    await code.fill("482");
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeDisabled();
+    await code.fill("482 913");
+    await expect(code).toHaveValue("482 913");
+    await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeEnabled();
   });
 
   test("first sign-in enrols: QR code shown, axe clean", async ({ page, context }) => {

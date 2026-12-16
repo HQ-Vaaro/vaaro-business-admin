@@ -31,7 +31,7 @@ function StepUpDialog({ onDone }: { onDone: (ok: boolean) => void }) {
         <input id="stepup-code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required autoFocus />
         {error && <p role="alert" className="err">{error}</p>}
         <p>
-          <button type="submit">{shell.mfa.submit}</button>{" "}
+          <button type="submit">{shell.stepUp.submit}</button>{" "}
           <button type="button" className="plain" onClick={() => ref.current?.close()}>{shell.stepUp.cancel}</button>
         </p>
       </form>

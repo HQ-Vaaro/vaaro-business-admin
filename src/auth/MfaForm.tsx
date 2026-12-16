@@ -3,16 +3,27 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { browserClient } from "../supabase/browser";
 import { shell } from "../strings/shell";
-import { verifiedFactor, verifyCode } from "./totp";
+import { checkCode, verifiedFactor } from "./totp";
+import { codeDigits } from "./signin";
+import { AccessIcon, CardHead, Steps } from "./AccessParts";
 
 type Setup = { factorId: string; qr: string | null; secret: string | null };
+const t = shell.mfa;
+const spaced = (d: string) => (d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d);
 
-/** Enrol (first time) or verify (every sign-in) the TOTP second factor. rule: AUTH-09 */
-export function MfaForm() {
+async function backToSignIn() {
+  await browserClient().auth.signOut();
+  window.location.assign("/login");
+}
+
+/** A-003 enter the code, A-004 wrong code, A-008 locked out; first sign-in enrols the authenticator. rule: AUTH-09, TE-19 */
+export function MfaForm({ next }: { next: string }) {
   const router = useRouter();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [locked, setLocked] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [code, setCode] = useState("");
   const started = useRef(false);
 
   useEffect(() => {
@@ -30,46 +41,77 @@ export function MfaForm() {
         if (e.error) throw e.error;
         setSetup({ factorId: e.data.id, qr: e.data.totp.qr_code, secret: e.data.totp.secret });
       } catch {
-        setError(shell.mfa.failed);
+        setError(t.failed);
       }
     })();
   }, []);
 
   async function submit(ev: React.FormEvent<HTMLFormElement>) {
     ev.preventDefault();
-    if (!setup || busy) return;
-    const code = String(new FormData(ev.currentTarget).get("code") ?? "").trim();
+    if (!setup || busy || code.length !== 6) return;
     setBusy(true);
     setError(null);
     try {
-      if (await verifyCode(browserClient(), setup.factorId, code)) {
-        router.replace("/");
+      const r = await checkCode(browserClient(), setup.factorId, code);
+      if (r === "ok") {
+        router.replace(next);
         router.refresh();
         return;
       }
-      setError(shell.mfa.wrong); // stays on this step
+      if (r === "locked") return setLocked(true);
+      setError(t.wrong); // stays on this step; the code stays in the field (A-004)
     } catch {
-      setError(shell.mfa.failed);
+      setError(t.failed);
     }
     setBusy(false);
   }
 
-  if (!setup) return error ? <p role="alert" className="err">{error}</p> : <p role="status">{shell.mfa.loading}</p>;
+  if (locked) {
+    return (
+      <section className="acard wide">
+        <CardHead icon="lock" tone="red" title={t.lockedTitle} sub={t.lockedSub} />
+        <div className="card-head">
+          <h2 style={{ fontSize: 13, margin: 0 }}>{t.lockedWhat}</h2>
+          <ol className="todo-steps">{t.lockedSteps.map((s, i) => <li key={s}><b>{i + 1}</b>{s}</li>)}</ol>
+        </div>
+        {/* TODO(BACKEND-NEEDS N-01): "Use a recovery code" (admin-recovery Edge Function) once the contract is synced and its entry screen is designed. */}
+        <div className="btn-row"><button type="button" className="plain" onClick={backToSignIn}>{t.backToSignIn}</button></div>
+      </section>
+    );
+  }
+  if (!setup) {
+    return (
+      <section className="acard">
+        {error ? <div className="alert" role="alert"><AccessIcon name="alert" size={16} /><b>{error}</b></div> : <p role="status" className="muted">{t.loading}</p>}
+      </section>
+    );
+  }
+  const bad = !!error;
   return (
-    <form onSubmit={submit}>
-      <h1>{setup.qr ? shell.mfa.enrolTitle : shell.mfa.verifyTitle}</h1>
+    <form className="acard" onSubmit={submit}>
+      <CardHead title={setup.qr ? t.enrolTitle : t.verifyTitle} sub={setup.qr ? t.enrolHelp : t.verifySub} />
+      <Steps at={2} />
       {setup.qr && (
-        <>
-          <p>{shell.mfa.enrolHelp}</p>
+        <div className="row" style={{ alignItems: "center" }}>
           {/* data: URI from Supabase, shown once; a plain img avoids the image optimiser */}
-          <img src={setup.qr} alt={shell.mfa.qrAlt} width={180} height={180} />
-          <p>{shell.mfa.secretLabel} <code>{setup.secret}</code></p>
-        </>
+          <img src={setup.qr} alt={t.qrAlt} width={160} height={160} />
+          <p className="fine" style={{ fontSize: 13, flex: 1, minWidth: 160 }}>{t.secretLabel} <code style={{ overflowWrap: "anywhere" }}>{setup.secret}</code></p>
+        </div>
       )}
-      <label htmlFor="code">{shell.mfa.codeLabel}</label>
-      <input id="code" name="code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6}" maxLength={6} required aria-describedby={error ? "mfa-error" : undefined} />
-      {error && <p id="mfa-error" role="alert" className="err">{error}</p>}
-      <p><button type="submit" disabled={busy}>{shell.mfa.submit}</button></p>
+      <div className="fld">
+        <label htmlFor="code">{t.codeLabel}</label>
+        <input
+          id="code" name="code" className={bad ? "code ctl-bad" : "code"} inputMode="numeric" autoComplete="one-time-code" placeholder={t.codeHint}
+          value={spaced(code)} onChange={(e) => { setCode(codeDigits(e.target.value)); if (error) setError(null); }}
+          maxLength={7} required aria-invalid={bad || undefined} aria-describedby="code-help" autoFocus
+        />
+        {bad
+          ? <p id="code-help" role="alert" className="help is-bad"><AccessIcon name="alert" size={14} />{error}</p>
+          : <p id="code-help" className="help">{t.codeHelp}</p>}
+      </div>
+      <button type="submit" className="full" disabled={busy || code.length !== 6}>{t.submit}</button>
+      {/* TODO(BACKEND-NEEDS N-01): "Use a recovery code" on the left, once the contract is synced and its entry screen is designed. */}
+      <div className="links"><span /><button type="button" className="linkbtn" onClick={backToSignIn}>{t.back}</button></div>
     </form>
   );
 }
