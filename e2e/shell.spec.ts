@@ -132,10 +132,9 @@ test.describe("TE-21 design shell", () => {
 
   test("Ctrl K opens the page menu (navigation only); Esc closes it", async ({ page, context }) => {
     await as(context, { role: "super_admin", aal: "aal2" });
-    await page.goto("/");
-    await page.keyboard.press("Control+k");
+    await page.goto("/", { waitUntil: "networkidle" }); // the shortcut listener exists once the page is interactive
     const dlg = page.getByRole("dialog", { name: "Go to a page" });
-    await expect(dlg).toBeVisible();
+    await expect(async () => { await page.keyboard.press("Control+k"); await expect(dlg).toBeVisible({ timeout: 500 }); }).toPass();
     await page.keyboard.type("audit");
     await page.keyboard.press("Enter");
     await expect(page).toHaveURL(/\/audit$/);
@@ -150,7 +149,7 @@ test.describe("TE-21 design shell", () => {
     await context.setOffline(true);
     await expect(page.locator(".offline")).toContainText("Actions are paused until you reconnect.");
     await expect(page.locator("fieldset.gate")).toHaveAttribute("disabled", "");
-    await expect(page.locator("#main input, #main button").first()).toBeDisabled(); // controls inside a disabled fieldset
+    await expect(page.locator("fieldset.gate").locator("input, button").first()).toBeDisabled(); // controls inside a disabled fieldset
     await context.setOffline(false);
     await expect(page.getByText("You are offline.")).toBeHidden();
     await expect(page.locator("fieldset.gate")).not.toHaveAttribute("disabled");
