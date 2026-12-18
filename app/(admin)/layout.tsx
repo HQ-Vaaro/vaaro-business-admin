@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "../../src/auth/session";
+import { bell } from "../../src/admin-client";
+import { serverClient } from "../../src/supabase/server";
 import { visibleNav } from "../../src/nav";
 import { shell } from "../../src/strings/shell";
 import { Nav } from "../../src/auth/Nav";
@@ -18,7 +20,11 @@ const istTime = (iso: string) => new Date(iso).toLocaleTimeString("en-IN", { hou
 export default async function AdminLayout({ children }: { children: ReactNode }) {
   const me = await requireAdmin();
   const name = me.name ?? "Admin";
-  const nav = visibleNav(me.capabilities).map(({ href, label, group, icon }) => ({ href, label, group, icon: <Icon name={icon} size={17} /> }));
+  // rule: PR-29 the bell and the nav badges count only what waits on this admin's role; a failed read shows no count, never a guess
+  const counts = await bell(await serverClient()).catch(() => null);
+  const BADGE: Record<string, string> = { salon_review: "/queue", flagged_ratings: "/ratings", templates: "/templates" };
+  const badge = (href: string) => { const n = counts?.items.find((i) => BADGE[i.kind] === href)?.count; return n ? String(n) : undefined; };
+  const nav = visibleNav(me.capabilities).map(({ href, label, group, icon }) => ({ href, label, group, icon: <Icon name={icon} size={17} />, badge: badge(href) }));
   // rule: PR-20 step-up window; the database decides fresh_mfa_until from admin_stepup_minutes, the bar only shows it
   const fresh = me.fresh_mfa_until && Date.parse(me.fresh_mfa_until) > Date.now() ? istTime(me.fresh_mfa_until) : null;
   const env = process.env.NEXT_PUBLIC_APP_ENV; // only NEXT_PUBLIC values are read here (SEC-12)
@@ -44,11 +50,12 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <div className="bar-r">
             {env && <span className="tchip wait">{env}</span>}
             {fresh && <span className="tchip go"><Icon name="shield" size={14} sw={2} /><span className="su-long">Step-up valid </span>until {fresh}</span>}
-            {/* rule: FE-10 rewards layer is off in the pilot. shortcut: no rewards_enabled settings row yet (BACKEND-NEEDS N-13); read it once it exists. */}
-            <span className="tchip line">Pilot mode</span>
+            {!me.rewards_enabled && <span className="tchip line">Pilot mode</span>}{/* rule: FE-10 rewards layer off */}
             <span className="tchip">{shell.roles[me.role] ?? me.role}</span>
             {/* Bell count source is not decided (BACKEND-NEEDS N-12): it opens what needs you on the dashboard. */}
-            <Link href="/#needs-you" className="bell" aria-label="Notifications: what needs you"><Icon name="bell" size={17} /></Link>
+            <Link href="/#needs-you" className="bell" aria-label={counts?.total ? `Notifications: ${counts.total} waiting on you` : "Notifications: what needs you"}>
+              <Icon name="bell" size={17} />{counts?.total ? <span className="bell-n" aria-hidden="true">{counts.total > 99 ? "99+" : counts.total}</span> : null}
+            </Link>
           </div>
         </header>
         <main id="main"><OfflineGate>{children}</OfflineGate></main>

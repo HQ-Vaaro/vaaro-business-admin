@@ -9,6 +9,7 @@ import { AccessIcon, CardHead, Steps } from "./AccessParts";
 
 type Setup = { factorId: string; qr: string | null; secret: string | null };
 const t = shell.mfa;
+const time = (d: Date) => d.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" }).toUpperCase();
 const spaced = (d: string) => (d.length > 3 ? `${d.slice(0, 3)} ${d.slice(3)}` : d);
 
 async function backToSignIn() {
@@ -16,12 +17,13 @@ async function backToSignIn() {
   window.location.assign("/login");
 }
 
-/** A-003 enter the code, A-004 wrong code, A-008 locked out; first sign-in enrols the authenticator. rule: AUTH-09, TE-19 */
-export function MfaForm({ next }: { next: string }) {
+/** A-003 enter the code, A-004 wrong code, A-008 locked out; first sign-in enrols the authenticator. rule: AUTH-09, PR-30 */
+export function MfaForm({ next, lockedUntil }: { next: string; lockedUntil?: string | null }) {
   const router = useRouter();
   const [setup, setSetup] = useState<Setup | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [locked, setLocked] = useState(false);
+  const [locked, setLocked] = useState(lockedUntil !== undefined);
+  const [until, setUntil] = useState(lockedUntil ?? null);
   const [busy, setBusy] = useState(false);
   const [code, setCode] = useState("");
   const started = useRef(false);
@@ -53,12 +55,15 @@ export function MfaForm({ next }: { next: string }) {
     setError(null);
     try {
       const r = await checkCode(browserClient(), setup.factorId, code);
-      if (r === "ok") {
+      if (r.result === "ok") {
         router.replace(next);
         router.refresh();
         return;
       }
-      if (r === "locked") return setLocked(true);
+      if (r.result === "locked") {
+        setUntil(r.until);
+        return setLocked(true);
+      }
       setError(t.wrong); // stays on this step; the code stays in the field (A-004)
     } catch {
       setError(t.failed);
@@ -70,6 +75,7 @@ export function MfaForm({ next }: { next: string }) {
     return (
       <section className="acard wide">
         <CardHead icon="lock" tone="red" title={t.lockedTitle} sub={t.lockedSub} />
+        {until && <p className="fine">{t.lockedUntil(time(new Date(until)))}</p>}
         <div className="card-head">
           <h2 style={{ fontSize: 13, margin: 0 }}>{t.lockedWhat}</h2>
           <ol className="todo-steps">{t.lockedSteps.map((s, i) => <li key={s}><b>{i + 1}</b>{s}</li>)}</ol>

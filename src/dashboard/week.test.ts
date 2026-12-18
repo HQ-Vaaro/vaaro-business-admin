@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { againstPlan, chartScale, flaggedSalons, lastFullWeek, templatesWaiting, weekBookings } from "./week";
+import { againstPlan, dayMonth, duration, funnel, chartScale, flaggedSalons, lastFullWeek, templatesWaiting } from "./week";
 
 describe("PR-24 last full IST week (Mon to Sun)", () => {
   it("Wed 16 Dec 2026 2:30 PM IST → Mon 7 to Sun 13 Dec 2026", () => {
@@ -10,14 +10,6 @@ describe("PR-24 last full IST week (Mon to Sun)", () => {
     expect(lastFullWeek(Date.parse("2026-12-13T19:00:00Z")).start).toBe("2026-12-07"); // Mon 14 Dec 00:30 IST
   });
   it("a week across months names both", () => expect(lastFullWeek(Date.parse("2026-12-09T09:00:00Z")).label).toBe("Mon 30 Nov to Sun 6 Dec 2026"));
-});
-
-describe("BK-01 bookings by source in the week", () => {
-  const day = (d: string, n: number) => ({ day: d, marketplace: n, own_channel: 1, walk_in: 2, phone: 0 });
-  it("counts only days inside the week", () => {
-    const t = weekBookings([day("2026-12-06", 50), day("2026-12-07", 3), day("2026-12-13", 4), day("2026-12-14", 50)], { start: "2026-12-07", end: "2026-12-13" });
-    expect(t).toEqual({ total: 13, marketplace: 7, own_channel: 2, walk_in: 4, phone: 0 });
-  });
 });
 
 describe("Also needs you", () => {
@@ -37,5 +29,19 @@ describe("chart: weekly active salons against the planned pace (PR-03)", () => {
   it("never a zero scale", () => expect(chartScale([0]).max).toBe(10));
   it("against plan reads in words, never colour alone", () => {
     expect([againstPlan(2, 3), againstPlan(5, 5), againstPlan(9, 7), againstPlan(4, null)]).toEqual(["1 behind", "on plan", "2 ahead", "–"]);
+  });
+});
+
+describe("A-011 labels and funnels", () => {
+  it("week axis labels read day and month", () => expect([dayMonth("2026-11-02"), dayMonth("2026-12-07")]).toEqual(["2 Nov", "7 Dec"]));
+  it("PR-24: approval median reads as drawn", () => {
+    expect(duration(55)).toBe("55 min");
+    expect(duration(220)).toBe("3 h 40 min");
+    expect(duration(480)).toBe("8 h 00 min");
+    expect(duration(1500)).toBe("1 d 1 h");
+  });
+  it("funnel shares are of the first step; an empty funnel is 0, not NaN", () => {
+    expect(funnel([["Started", 34], ["Sent", 28], ["Live", 20]]).map((r) => r.pct)).toEqual([100, 82, 59]);
+    expect(funnel([["Sent", 0], ["Done", 0]]).map((r) => r.pct)).toEqual([0, 0]);
   });
 });

@@ -2,6 +2,7 @@
 import { expect, test } from "@playwright/test";
 import { expectNoSeriousA11y } from "../src/a11y";
 import { signInAs, totp } from "./support/harness";
+import { service } from "./support/salons";
 
 test.skip(!process.env.E2E_STACK, "needs the local Supabase stack: set E2E_STACK=1 after pnpm db:start");
 
@@ -47,16 +48,22 @@ test.describe("AUTH-09: password user + TOTP", () => {
     await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
   });
 
-  test("A-008: when Auth refuses more code tries (429) the locked-out page shows what to do and a way back", async ({ page, context }) => {
+  test("A-008 / PR-30: admin_mfa_max_tries wrong codes lock the account; the lock shows its end time and survives a reload", async ({ page, context }) => {
     await as(context, { role: "ops", aal: "aal1", enrolled: true });
+    const { data } = await service().db.from("settings").select("value").eq("key", "admin_mfa_max_tries").single();
+    const tries = Number(data!.value); // rule: PR-30, read from settings, not assumed
     await page.goto("/mfa");
-    // shortcut: Auth's rate limit stands in for the account lock until BACKEND-NEEDS N-02; simulate its answer
-    await page.route("**/auth/v1/factors/*/verify", (r) => r.fulfill({ status: 429, contentType: "application/json", body: '{"code":"over_request_rate_limit","msg":"too many"}' }));
-    await page.getByLabel("Authenticator code").fill("111111");
-    await page.getByRole("button", { name: "Sign in", exact: true }).click();
+    for (let i = 0; i < tries; i++) {
+      await page.getByLabel("Authenticator code").fill(i % 2 ? "000000" : "111111");
+      await page.getByRole("button", { name: "Sign in", exact: true }).click();
+      if (i < tries - 1) await expect(page.locator("main [role=alert]")).toHaveText(/not right/);
+    }
     await expect(page.getByRole("heading", { name: "This account is locked", level: 1 })).toBeVisible();
+    await expect(page.getByText(/The lock lifts by itself at \d{1,2}:\d{2} [AP]M IST/)).toBeVisible();
     await expect(page.getByText("Ask the other Super Admin to reset your authenticator.")).toBeVisible();
     await expectNoSeriousA11y(page);
+    await page.reload();
+    await expect(page.getByRole("heading", { name: "This account is locked", level: 1 })).toBeVisible(); // admin_mfa_lock_status at aal1
     await page.getByRole("button", { name: "Back to sign in" }).click();
     await expect(page).toHaveURL(/\/login$/);
   });

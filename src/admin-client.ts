@@ -68,7 +68,44 @@ const found = <T>(v: T | null): T => { if (v === null) throw new AdminError("not
 
 // ---------- identity (migration …53) ----------
 /** `admin_me()` result (jsonb). */
-export type AdminMe = { id: string; name: string | null; role: string; must_change_password: boolean; capabilities: string[]; fresh_mfa_until: string | null };
+export type AdminMe = { id: string; name: string | null; role: string; must_change_password: boolean; capabilities: string[]; fresh_mfa_until: string | null; rewards_enabled?: boolean };
+
+/** admin_dashboard_week (N-03): the whole A-011 dashboard for one IST week, PR-24 definitions. `plan*` stay null until PR-03 is a setting. */
+export type DashboardWeek = {
+  week: { start: string; end: string };
+  review: { waiting: number; overdue: number; oldest_hours: number | null; next: { salon_id: string; name: string; area: string; waiting_hours: number; overdue: boolean; resubmission: boolean }[] };
+  kpi: { weekly_active: number; live: number; plan_active: number | null; repeat_num: number; repeat_den: number; repeat_rate: number; approval_median_minutes: number | null;
+    bookings_total: number; by_source: { marketplace: number; own_channel: number; walk_in: number; phone: number } };
+  active_per_week: { week_start: string; active: number; plan: number | null }[];
+  onboarding: { started: number; sent: number; approved: number; live: number };
+  marketplace: { sent: number; accepted: number; done: number };
+  needs_you: {
+    flagged_salons: { id: string; name: string; average: number }[];
+    suspended_today: { id: string; name: string; at: string; by: string | null; upcoming: number; messaged: number; waiting_meta: number }[];
+    templates_waiting: number; messages_waiting: number; appeals_open: number;
+    privacy_open: { id: string; kind: string; due: string }[];
+  };
+};
+/** Super admin, ops and finance (others get not_allowed). `weekStart` null means the last full IST week. */
+export async function dashboardWeek(c: AdminClient, weekStart?: string): Promise<DashboardWeek> {
+  return (await call(c.rpc("admin_dashboard_week", { p_week_start: opt(weekStart) }))) as unknown as DashboardWeek;
+}
+/** PR-29: counts of what waits on the caller's role. */
+export type Bell = { total: number; items: { kind: "salon_review" | "appeals" | "flagged_ratings" | "templates"; count: number }[] };
+export async function bell(c: AdminClient): Promise<Bell> {
+  return (await call(c.rpc("admin_bell"))) as unknown as Bell;
+}
+
+/** PR-30 admin code lock: `locked_until` is an ISO time while locked; `tries_left` comes back from mfaFailed only. */
+export type MfaLock = { locked: boolean; locked_until: string | null; tries_left?: number };
+/** Counts one wrong authenticator code (audited) and says whether the account is now locked. rule: PR-30 */
+export async function mfaFailed(c: AdminClient): Promise<MfaLock> {
+  return (await call(c.rpc("admin_mfa_failed"))) as unknown as MfaLock;
+}
+/** Whether the account is locked; works at aal1 so the code step can show A-008 at once. rule: PR-30 */
+export async function mfaLockStatus(c: AdminClient): Promise<MfaLock> {
+  return (await call(c.rpc("admin_mfa_lock_status"))) as unknown as MfaLock;
+}
 
 export async function adminMe(c: AdminClient): Promise<AdminMe> {
   return found((await call(c.rpc("admin_me"))) as AdminMe | null);
