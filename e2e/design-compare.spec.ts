@@ -80,3 +80,38 @@ test("M1 shell and M2 sign-in", async ({ browser }) => {
   await pair(page, "A-011", "shell-dashboard");
   await ctx.close();
 });
+
+test("M4 salon approvals", async ({ browser }) => {
+  test.setTimeout(600_000);
+  const { seedSalon, removeSalon } = await import("./support/salons");
+  const salon = await seedSalon({ name: "Ravi Hair Art", hoursAgo: 24 * 400, type: "barber" }); // the oldest waiting, as drawn
+  cleanups.push(() => removeSalon(salon));
+  // another reviewer opens it first (A-024)
+  const octx = await browser.newContext();
+  const o = await signInAs(octx, { role: "ops", aal: "aal2" });
+  cleanups.push(async () => { await o.cleanup(); await octx.close(); });
+  await (await octx.newPage()).goto(`/salons/${salon.id}`);
+
+  const ctx = await browser.newContext();
+  const s = await signInAs(ctx, { role: "super_admin", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  const page = await ctx.newPage();
+  await page.goto("/queue", { waitUntil: "networkidle" });
+  await pair(page, "A-018", "queue");
+  await page.goto(`/salons/${salon.id}`, { waitUntil: "networkidle" });
+  await pair(page, "A-024", "review-locked");
+  await page.getByRole("button", { name: "Take over to decide" }).click();
+  await page.getByLabel("Reason").fill("Overdue, the other reviewer is away");
+  await page.getByRole("dialog").getByRole("button", { name: "Take over" }).click();
+  await page.getByRole("heading", { name: /You took over this review/ }).waitFor();
+  for (const c of ["Shop-front photo shows", "Proof is readable", "Area and type match", "Services and prices look"]) await page.getByRole("checkbox", { name: new RegExp(c) }).check();
+  await pair(page, "A-026", "review-ready");
+  await page.getByRole("button", { name: "Reject with reason" }).click();
+  await page.getByRole("dialog").getByRole("checkbox", { name: /unclear or dark/ }).check();
+  await pair(page, "A-028", "reject");
+  await page.keyboard.press("Escape");
+  await page.locator(".dbar").getByRole("button", { name: "Approve and go live" }).click();
+  await page.getByRole("dialog").waitFor();
+  await pair(page, "A-029", "approve-confirm");
+  await ctx.close();
+});
