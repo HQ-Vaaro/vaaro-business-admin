@@ -119,6 +119,8 @@ function useModal() {
 
 function Approve({ name, ticks, took, icons, onDecide, onCancel }: { name: string; ticks: boolean[]; took: string | null; icons: Icons; onDecide: (next: boolean) => Promise<string | null>; onCancel: () => void }) {
   const ref = useModal();
+  const back = useRef<HTMLButtonElement>(null);
+  useEffect(() => { back.current?.focus(); }, []); // after showModal, which focuses the first button (the close icon)
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
   const go = async (next: boolean) => { if (busy) return; setBusy(true); setErr(await onDecide(next)); setBusy(false); };
@@ -134,7 +136,7 @@ function Approve({ name, ticks, took, icons, onDecide, onCancel }: { name: strin
       {took && <p className="fine">{icons.eye}{t.tookNote(took)}</p>}
       {err && <p role="alert" className="err">{err}</p>}
       <div className="dlg-f">
-        <button type="button" className="plain" onClick={() => ref.current?.close()} autoFocus>{t.back}</button>
+        <button ref={back} type="button" className="plain" onClick={() => ref.current?.close()}>{t.back}</button>
         <button type="button" className="plain" disabled={busy} onClick={() => go(true)}>{t.approveNext}{icons.arrowR}</button>
         <button type="button" className="green" disabled={busy} onClick={() => go(false)}>{icons.check}{busy ? t.working : t.approve}</button>
       </div>
