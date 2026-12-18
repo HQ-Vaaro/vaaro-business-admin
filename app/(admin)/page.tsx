@@ -8,6 +8,7 @@ import { countLabel, safe } from "../../src/dashboard/summary";
 import { dayMonth, duration, flaggedSalons, funnel, lastFullWeek, templatesWaiting } from "../../src/dashboard/week";
 import { WeeklyChart, type WeekPoint } from "../../src/dashboard/WeeklyChart";
 import { waitingLabel } from "../../src/queue/format";
+import { NextFree } from "../../src/queue/NextFree";
 import { Icon, type IconName } from "../../src/ui/icons";
 
 const LIMIT = 100;
@@ -79,14 +80,15 @@ export default async function Home() {
             </div>
             <div className="tk-list">
               <div className="tk-actions">
-                <span className="lbl" />
-                {/* TODO(BACKEND-NEEDS N-07, PR-28): "Review next free" skips salons another reviewer has open; until the lock exists it opens the oldest. */}
-                {oldest && <Link className="btn p" href={`/salons/${oldest.salon_id}`}><Icon name="arrowR" size={16} />Review next free</Link>}
+                {/* rule: PR-28; shortcut: "mine" is told by name until the queue returns locked_by_id (lead gap 4) */}
+                <span className="lbl">{(() => { const x = queue.find((q) => q.locked_by_name && q.locked_by_name !== me.name); return x ? `Next free skips ${x.name}` : null; })()}</span>
+                {oldest && <NextFree icon={<Icon name="arrowR" size={16} />} />}{/* rule: PR-28 skips salons another reviewer has open */}
                 <Link className="btn" href="/queue">Open queue</Link>
               </div>
               {queue.length === 0 ? <p className="tk-empty">No salon is waiting for review.</p> : queue.slice(0, 5).map((r) => (
                 <Link key={r.salon_id} href={`/salons/${r.salon_id}`} className="tk-row">
-                  <span className="tk-name">{r.name}{r.resubmission && <span className="chip warn"><Icon name="repeat" size={13} sw={2.2} />Resubmitted</span>}</span>
+                  <span className="tk-name">{r.name}{r.resubmission && <span className="chip warn"><Icon name="repeat" size={13} sw={2.2} />Resubmitted</span>}
+                    {r.locked_by_name && <span className="chip"><Icon name="lock" size={13} sw={2.2} />{r.locked_by_name} has it open</span>}</span>
                   <span className="tk-area">{r.area}</span>
                   <span className="tk-wait"><Icon name="clock" size={14} />{waitingLabel(r.waiting_hours)}{r.overdue && <span className="chip bad"><Icon name="alert" size={13} sw={2.2} />Overdue</span>}</span>
                   <Icon name="chevR" size={16} />

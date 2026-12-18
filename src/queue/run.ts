@@ -13,4 +13,4 @@ export async function runWithStepUp<T>(act: () => Promise<T>, ask: () => Promise
 
 export const errorText = (e: unknown): string => errors[e instanceof AdminError ? e.code : "unknown"];
 /** After these the page is stale: reload it. */
-export const isStale = (e: unknown) => e instanceof AdminError && (e.code === "already_reviewed" || e.code === "conflict");
+export const isStale = (e: unknown) => e instanceof AdminError && (e.code === "already_reviewed" || e.code === "conflict" || e.code === "review_locked");

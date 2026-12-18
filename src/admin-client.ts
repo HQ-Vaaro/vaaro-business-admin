@@ -13,6 +13,7 @@ type Ret<F extends keyof Fn> = Fn[F]["Returns"];
 export const ADMIN_ERROR_CODES = [
   "not_allowed", "needs_stepup", "already_reviewed", "conflict", "rate_limited", "proof_removed", "not_found", "bad_input",
   "super_admin_limit", "last_super_admin", "self_action", "already_exists", // TE-19 account management
+  "review_locked", // PR-28 another reviewer holds the application
   "timeout", "network", "unknown",
 ] as const;
 export type AdminErrorCode = (typeof ADMIN_ERROR_CODES)[number];
@@ -35,6 +36,7 @@ export function toAdminError(e: unknown): AdminError {
   if (code === "23514") return new AdminError("super_admin_limit"); // at most 2 super admins (TE-19)
   if (code === "23505") return new AdminError("already_exists");
   if (code === "P0001" && /last super admin/.test(message)) return new AdminError("last_super_admin");
+  if (code === "P0001" && /another reviewer/.test(message)) return new AdminError("review_locked"); // rule: PR-28 (same SQLSTATE as "already reviewed")
   if (code === "P0001") return new AdminError(message === "salon is not waiting for review" ? "already_reviewed" : "conflict");
   if (code === "40001") return new AdminError("conflict"); // settings: changed by someone else (migration …60)
   if (code === "VR429") return new AdminError("rate_limited");
@@ -134,10 +136,25 @@ export type SalonDetail = {
   rejection_history: { at: string; reason: string | null; by_role: string | null }[];
   proofs: { id: string; proof_type: string; status: string; uploaded_at: string; purged: boolean }[];
   photos: { id: string; kind: "cover" | "gallery"; bucket: string; path: string; thumb_path: string | null }[];
+  owner_phone_masked?: string | null; // rule: DA-03 (N-10)
 };
 
 export async function salonDetail(c: AdminClient, salon: string): Promise<SalonDetail> {
   return found((await call(c.rpc("admin_salon_detail", { p_salon: salon }))) as SalonDetail | null);
+}
+
+/** PR-28 review lock: who holds the application now. Opening claims it when it is free or already mine (so call it for pending salons only). */
+export type ReviewLock = { locked_by_id: string; locked_by_name: string | null; opened_at: string; mine: boolean };
+export async function reviewOpen(c: AdminClient, salon: string): Promise<ReviewLock> {
+  return (await call(c.rpc("admin_review_open", { p_salon: salon }))) as unknown as ReviewLock;
+}
+/** Takes the application from another reviewer; the reason is required and audited (PR-28). */
+export async function reviewTakeOver(c: AdminClient, salon: string, reason: string): Promise<void> {
+  await call(c.rpc("admin_review_take_over", { p_salon: salon, p_reason: reason }));
+}
+/** The oldest waiting application nobody else has open, or null. */
+export async function reviewNextFree(c: AdminClient): Promise<string | null> {
+  return (await call(c.rpc("admin_review_next_free"))) ?? null;
 }
 
 /** Approve (reason null) or reject (reason required by the server). Already-decided salons fail with `already_reviewed`. */

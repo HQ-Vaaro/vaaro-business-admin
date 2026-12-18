@@ -2,27 +2,36 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../../src/auth/session";
 import { serverClient } from "../../../../src/supabase/server";
-import { AdminError, salonDetail } from "../../../../src/admin-client";
+import { AdminError, reviewNextFree, salonDetail } from "../../../../src/admin-client";
 import { SUPABASE_URL } from "../../../../src/supabase/config";
 import { formatIst, typeLabel } from "../../../../src/queue/format";
 import { DecisionBar } from "../../../../src/queue/DecisionBar";
+import { ReviewPage } from "../../../../src/queue/ReviewPage";
 import { ProofViewer } from "../../../../src/queue/ProofViewer";
-import { detail as t } from "../../../../src/strings/queue";
+import { detail as t } from "../../../../src/strings/salon";
+import { reviewPage as review } from "../../../../src/strings/review";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
-export default async function SalonDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function SalonDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> }) {
   await requireCapability(["salon_review"]);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const d = await salonDetail(await serverClient(), id).catch((e) => { if (e instanceof AdminError && e.code === "not_found") notFound(); throw e; });
+  const c = await serverClient();
+  const d = await salonDetail(c, id).catch((e) => { if (e instanceof AdminError && e.code === "not_found") notFound(); throw e; });
   const { salon: s, owner } = d;
+  if (s.status === "pending" && s.submitted_at) return <ReviewPage c={c} d={d} />; // A-024..A-029
+  const done = (await searchParams).done; // after a decision on the review screen (A-029 / A-028)
+  // rule: PR-28 the next free application is picked by the database; resolved here so this page ships no extra script (TE-06)
+  const next = done === "approved" || done === "rejected" ? await reviewNextFree(c).catch(() => null) : null;
   const cover = d.photos.find((p) => p.kind === "cover");
   return (
     <>
       <p><Link href="/queue">{t.back}</Link></p>
       <h1>{s.name}</h1>
+      {(done === "approved" || done === "rejected") && <p role="status" className="alert ok-alert">{done === "approved" ? review.doneApproved(s.name) : review.doneRejected(s.name)}</p>}
+      {(done === "approved" || done === "rejected") && <p className="btn-pair">{next && <Link className="btn p" href={`/salons/${next}`}>{review.nextFree}</Link>}<Link className="btn" href="/queue">{t.back}</Link></p>}
 
       <section aria-labelledby="sum-h" className="panel">
         <h2 id="sum-h">{t.summary}</h2>

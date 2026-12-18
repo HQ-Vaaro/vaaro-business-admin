@@ -32,6 +32,7 @@ describe("error mapping (every RPC wrapper goes through one place)", () => {
     ["42501 step-up required (review migration)", { code: "42501", message: "step-up required" }, "needs_stepup"],
     ["P0001 already reviewed", { code: "P0001", message: "salon is not waiting for review" }, "already_reviewed"],
     ["P0001 other state conflict", { code: "P0001", message: "salon is not suspended" }, "conflict"],
+    ["P0001 PR-28: another reviewer holds the lock (not 'already reviewed')", { code: "P0001", message: "another reviewer has this application open" }, "review_locked"],
     ["42501 own account", { code: "42501", message: "you cannot change your own role" }, "self_action"],
     ["42501 deactivate yourself", { code: "42501", message: "you cannot deactivate yourself" }, "self_action"],
     ["23514 TE-19: at most 2 super admins", { code: "23514", message: "at most 2 super admins" }, "super_admin_limit"],
