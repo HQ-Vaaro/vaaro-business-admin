@@ -2,8 +2,9 @@ import { Suspense } from "react";
 import Link from "next/link";
 import { requireCapability } from "../../../src/auth/session";
 import { serverClient } from "../../../src/supabase/server";
-import { reviewQueue, settingsList } from "../../../src/admin-client";
+import { reviewQueue, savedViews, settingsList } from "../../../src/admin-client";
 import { cleanCursor, nextCursor, PAGE_SIZE } from "../../../src/queue/format";
+import { filterFromParams, type QueueFilter } from "../../../src/queue/list";
 import { NextFree } from "../../../src/queue/NextFree";
 import { QueueTable } from "../../../src/queue/QueueTable";
 import { Refresher } from "../../../src/queue/Refresher";
@@ -12,13 +13,17 @@ import { Icon } from "../../../src/ui/icons";
 
 /** A-018 queue, A-019 loading, A-020 empty, A-021 error (approved Admin v2 design, TE-21). Oldest first, keyset by submitted_at;
  *  Overdue and the lock holder come from the database (ONB-14, PR-28). */
-export default async function Queue({ searchParams }: { searchParams: Promise<{ after?: string }> }) {
+export default async function Queue({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const me = await requireCapability(["salon_review"]);
-  const after = cleanCursor((await searchParams).after);
+  const sp = await searchParams;
+  const after = cleanCursor(sp.after);
   const c = await serverClient();
-  // rule: PR-06 approval target in working days (approval_sla_working_days); unknown → the sentence leaves it out
-  const sla = Number((await settingsList(c).catch(() => []))?.find((s) => s.key === "approval_sla_working_days")?.value ?? NaN);
-  const target = Number.isFinite(sla) ? `${sla} working day${sla === 1 ? "" : "s"}` : null;
+  const settings = (await settingsList(c).catch(() => [])) ?? [];
+  const num = (key: string) => { const v = Number(settings.find((s) => s.key === key)?.value ?? NaN); return Number.isFinite(v) ? v : null; };
+  const sla = num("approval_sla_working_days"); // rule: PR-06 approval target in working days; unknown → the sentence leaves it out
+  const target = sla != null ? `${sla} working day${sla === 1 ? "" : "s"}` : null;
+  const soon = num("review_due_soon_hours"); // rule: PR-28 Due soon
+  const filter = filterFromParams(new URLSearchParams(Object.entries(sp).filter((e): e is [string, string] => typeof e[1] === "string")));
   return (
     <div className="stack">
       <div className="ph">
@@ -26,14 +31,17 @@ export default async function Queue({ searchParams }: { searchParams: Promise<{ 
         <NextFree />
       </div>
       <Suspense key={after ?? ""} fallback={<Loading />}>
-        <Rows after={after} target={target} history={me.capabilities.includes("audit_view")} />
+        <Rows after={after} target={target} soon={soon} me={me.id} filter={filter} history={me.capabilities.includes("audit_view")} />
       </Suspense>
     </div>
   );
 }
 
-async function Rows({ after, target, history }: { after: string | null; target: string | null; history: boolean }) {
-  const rows = await reviewQueue(await serverClient(), { after, limit: PAGE_SIZE }).catch(() => null);
+async function Rows({ after, target, soon, me, filter, history }: {
+  after: string | null; target: string | null; soon: number | null; me: string; filter: QueueFilter; history: boolean;
+}) {
+  const c = await serverClient();
+  const [rows, views] = await Promise.all([reviewQueue(c, { after, limit: PAGE_SIZE }).catch(() => null), savedViews(c, "queue").catch(() => [])]);
   if (!rows) {
     return (
       <section className="pnl state" role="alert">
@@ -54,8 +62,8 @@ async function Rows({ after, target, history }: { after: string | null; target: 
   const i = (name: Parameters<typeof Icon>[0]["name"], size = 14) => <Icon name={name} size={size} />;
   return (
     <>
-      <QueueTable rows={rows} target={target}
-        icons={{ clock: i("clock"), alert: i("alert", 13), repeat: i("repeat", 13), doc: i("file"), eye: i("eye"), chev: i("chevR", 16), search: i("search", 16), plus: i("plus"), x: i("close", 12) }} />
+      <QueueTable rows={rows} me={me} initial={filter} target={target} soon={soon} views={views}
+        icons={{ filter: i("filter"), hourglass: i("hourglass", 13), clock: i("clock"), alert: i("alert", 13), repeat: i("repeat", 13), doc: i("file"), eye: i("eye"), chev: i("chevR", 16), search: i("search", 16), plus: i("plus"), x: i("close", 12) }} />
       {more && <p><Link href={`/queue?after=${encodeURIComponent(more)}`} className="btn">{t.more}</Link></p>}
     </>
   );

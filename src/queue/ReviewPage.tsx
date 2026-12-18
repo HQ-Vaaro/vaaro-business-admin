@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { reviewOpen, reviewQueue, type AdminClient, type SalonDetail } from "../admin-client";
+import { adminMe, rejectReasons, reviewOpen, reviewQueue, templatesList, type AdminClient, type SalonDetail } from "../admin-client";
 import { SUPABASE_URL } from "../supabase/config";
 import { detail } from "../strings/salon";
 import { reviewPage as t } from "../strings/review";
@@ -19,7 +19,14 @@ const initials = (n: string) => n.split(/\s+/).map((w) => w[0]).join("").slice(0
 /** A-024 / A-026 review of a waiting salon (approved Admin v2 design). Opening claims the review lock when it is free (PR-28). */
 export async function ReviewPage({ c, d }: { c: AdminClient; d: SalonDetail }) {
   const { salon: s, owner } = d;
-  const [lock, rows] = await Promise.all([reviewOpen(c, s.id).catch(() => null), reviewQueue(c, { limit: 25 }).catch(() => [])]);
+  const [lock, rows, reasons, templates, me_] = await Promise.all([
+    reviewOpen(c, s.id).catch(() => null), reviewQueue(c, { limit: 25 }).catch(() => []), rejectReasons(c).catch(() => []),
+    templatesList(c).catch(() => []), adminMe(c).catch(() => null),
+  ]);
+  // rule: PR-20 the database sets the step-up window; shown so the reviewer knows whether Show number asks for a code
+  const freshUntil = me_?.fresh_mfa_until && Date.parse(me_.fresh_mfa_until) > Date.now() ? time(me_.fresh_mfa_until) : null;
+  // rule: PR-06 the needs_fix template's Meta status per language, as recorded on the Templates page
+  const approved = templates.filter((x) => x.key === "needs_fix" && x.meta_status === "approved").map((x) => x.language);
   const me = rows.find((r) => r.salon_id === s.id);
   const pos = position(rows, s.id);
   const cover = d.photos.find((p) => p.kind === "cover");
@@ -27,6 +34,13 @@ export async function ReviewPage({ c, d }: { c: AdminClient; d: SalonDetail }) {
   const i = (name: Parameters<typeof Icon>[0]["name"], size = 16) => <Icon name={name} size={size} />;
   const tools = { zoomIn: i("zoomIn"), zoomOut: i("zoomOut"), rotate: i("rotate"), external: i("external") };
   const ownerName = owner.name ?? s.name;
+  const holder = lock?.locked_by_name ?? t.anotherReviewer; // the take-over text names whoever holds the lock now (PR-28)
+  const spec = t.takeOverSpec(holder);
+  const desk = {
+    lockedTitle: lock ? t.lockedTitle(holder, time(lock.opened_at)) : "", lockedBody: t.lockedBody, lockedBar: t.lockedBar(holder),
+    tookTitle: t.tookTitle(holder), tookBody: t.tookBody(holder), tookNote: t.tookNote(holder),
+    takeOver: { ...spec, hint: t.takeOverHint }, approveTitle: t.approveTitle(s.name), approveBody: t.approveBody, approveAudit: t.approveAudit,
+  };
   return (
     <div className="stack review">
       <div className="ph">
@@ -39,15 +53,24 @@ export async function ReviewPage({ c, d }: { c: AdminClient; d: SalonDetail }) {
           {pos?.next ? <Link className="btn" href={`/salons/${pos.next}`}>{t.next}{i("chevR")}</Link> : <span className="btn is-off" aria-disabled="true">{t.next}{i("chevR")}</span>}
         </nav>
       </div>
-      <ReviewDesk salonId={s.id} name={s.name} waiting={me ? waitingLabel(me.waiting_hours) : "–"} overdue={!!me?.overdue}
+      <ReviewDesk salonId={s.id} x={desk} waiting={me ? waitingLabel(me.waiting_hours) : "–"} overdue={!!me?.overdue}
         lock={lock && { mine: lock.mine, by: lock.locked_by_name, at: time(lock.opened_at) }}
+        note={{ title: t.noteTitle, placeholder: t.notePlaceholder, save: t.noteSave, saved: t.noteSaved, text: lock?.note?.text ?? "",
+          byLine: lock?.note ? t.noteBy(lock.note.by_name ?? "Another reviewer", `${day(lock.note.at)}, ${time(lock.note.at)}`) : null }}
+        reject={{
+          title: t.rejectTitle(s.name), body: t.rejectBody, legend: t.reasons, previewLabel: t.previewLabel, previewTabs: t.previewTabs,
+          previewEmpty: t.previewEmpty, staffNote: t.staffNote, staffNoteHelp: t.staffNoteHelp, langs: t.langs, frames: t.needsFix,
+          line: t.previewNote + t.templateStatus(t.langs.filter(([k]) => approved.includes(k)).map(([, v]) => v), t.langs.filter(([k]) => !approved.includes(k)).map(([, v]) => v)),
+          reasons: reasons.map((x) => ({ code: x.code, label: x.label, area: t.areas[x.area] ?? x.area, words: { gu: x.gu, en: x.en, hi: x.hi } })),
+        }}
         icons={{ eye: i("eye"), clock: i("clock"), alert: i("alert", 14), check: i("check"), close: i("close"), minus: i("close", 14), key: i("key"), arrowR: i("arrowR"), x: i("close", 18) }}
         owner={
           <section className="pnl" aria-labelledby="own-h">
             <div className="pnl-h"><h2 id="own-h">{t.owner}</h2></div>
             <div className="owner-who"><span className="avatar">{initials(ownerName)}</span><span><b>{ownerName}</b><span className="lbl">{t.ownerRole}</span></span></div>
-            {owner.phone ? <OwnerPhone masked={d.owner_phone_masked ?? "••••"} phone={owner.phone} name={ownerName} icons={{ phone: i("phone"), eye: i("eye") }} /> : <p className="muted">{detail.none}</p>}
-            <p className="fine">{t.numberNote}</p>
+            {d.owner_phone_masked ? <OwnerPhone salonId={s.id} masked={d.owner_phone_masked} name={ownerName} icons={{ phone: i("phone"), eye: i("eye") }}
+                audit={t.audited + (freshUntil ? t.stepUpOk(freshUntil) : t.stepUpAsk)} />
+              : <p className="muted">{detail.none}</p>}
           </section>
         }>
         <section className="pnl" aria-labelledby="doc-h">

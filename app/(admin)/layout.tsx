@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { requireAdmin } from "../../src/auth/session";
-import { bell } from "../../src/admin-client";
+import { bell, savedViews } from "../../src/admin-client";
 import { serverClient } from "../../src/supabase/server";
 import { visibleNav } from "../../src/nav";
 import { shell } from "../../src/strings/shell";
@@ -24,7 +24,9 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const counts = await bell(await serverClient()).catch(() => null);
   const BADGE: Record<string, string> = { salon_review: "/queue", flagged_ratings: "/ratings", templates: "/templates" };
   const badge = (href: string) => { const n = counts?.items.find((i) => BADGE[i.kind] === href)?.count; return n ? String(n) : undefined; };
-  const nav = visibleNav(me.capabilities).map(({ href, label, group, icon }) => ({ href, label, group, icon: <Icon name={icon} size={17} />, badge: badge(href) }));
+  const views = me.capabilities.includes("salon_review") ? await savedViews(await serverClient(), "queue").catch(() => []) : [];
+  const sub = (href: string) => href === "/queue" && views.length ? views.map((v) => ({ href: `/queue?${new URLSearchParams(v.filters)}`, label: v.name })) : undefined;
+  const nav = visibleNav(me.capabilities).map(({ href, label, group, icon }) => ({ href, label, group, icon: <Icon name={icon} size={17} />, badge: badge(href), sub: sub(href) }));
   // rule: PR-20 step-up window; the database decides fresh_mfa_until from admin_stepup_minutes, the bar only shows it
   const fresh = me.fresh_mfa_until && Date.parse(me.fresh_mfa_until) > Date.now() ? istTime(me.fresh_mfa_until) : null;
   const env = process.env.NEXT_PUBLIC_APP_ENV; // only NEXT_PUBLIC values are read here (SEC-12)
@@ -38,7 +40,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
           <div className="side-scroll"><Nav items={nav} /></div>
           <div className="side-foot">
             <span className="av" aria-hidden="true">{initials(name)}</span>
-            <div className="who"><span className="strong">{name}</span><Link href="/change-password" className="ul">{shell.password.link}</Link></div>
+            <div className="who"><span className="strong">{name}</span><Link href="/preferences" className="ul">{shell.preferences}</Link></div>
             <SignOut><Icon name="logout" size={16} /></SignOut>
           </div>
         </SideMenu>

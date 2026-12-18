@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
-import { reviewNextFree, reviewSalon, reviewTakeOver } from "../admin-client";
+import { reviewNextFree, reviewNote, reviewSalon, reviewTakeOver } from "../admin-client";
 import { browserClient } from "../supabase/browser";
 import { useStepUp } from "../auth/StepUpDialog";
 import { review as t } from "../strings/review";
@@ -10,27 +10,40 @@ import { requiredLeft } from "./review";
 import { errorText, isStale, runWithStepUp } from "./run";
 
 const REQUIRED = t.checks.length; // rule: PR-06 (4 required checks before Approve)
+/** Reject dialog and note panel text, built on the server (ReviewPage) so it is not in the browser bundle (TE-06). */
+export type RejectText = {
+  title: string; body: string; legend: string; previewLabel: string; previewTabs: string; previewEmpty: string; line: string;
+  staffNote: string; staffNoteHelp: string; langs: [string, string][]; frames: Record<string, string>;
+  reasons: { code: string; label: string; area: string; words: Record<string, string> }[];
+};
+/** Lock, take-over and approve text for this salon and lock holder, built on the server (TE-06). */
+export type DeskText = {
+  lockedTitle: string; lockedBody: string; lockedBar: string; tookTitle: string; tookBody: string; tookNote: string;
+  takeOver: { title: string; body: string; confirm: string; hint: string }; approveTitle: string; approveBody: string; approveAudit: string;
+};
+export type NoteText = { title: string; placeholder: string; save: string; saved: string; byLine: string | null; text: string };
 type Icons = Record<"eye" | "clock" | "alert" | "check" | "close" | "minus" | "key" | "arrowR" | "x", ReactNode>;
 
 /** A-024 locked by someone else, A-026 ready, A-028 reject, A-029 approve. The database holds the lock (PR-28) and refuses a
  *  decision while someone else has it; the UI only mirrors that. Left column content is rendered on the server. */
-export function ReviewDesk({ salonId, name, lock, waiting, overdue, owner, children, icons }: {
-  salonId: string; name: string; lock: { mine: boolean; by: string | null; at: string } | null; waiting: string; overdue: boolean;
-  owner: ReactNode; children: ReactNode; icons: Icons;
+export function ReviewDesk({ salonId, lock, x, note, reject, waiting, overdue, owner, children, icons }: {
+  salonId: string; lock: { mine: boolean; by: string | null; at: string } | null; x: DeskText;
+  note: NoteText; reject: RejectText; waiting: string; overdue: boolean; owner: ReactNode; children: ReactNode; icons: Icons;
 }) {
   const router = useRouter();
   const { ask, dialog } = useStepUp();
   const [ticks, setTicks] = useState<boolean[]>(Array(REQUIRED + 1).fill(false));
-  const [took, setTook] = useState<string | null>(null);
+  // the take-over text names the previous holder, so it is kept from before the refresh (after it, the lock is mine)
+  const [took, setTook] = useState<Pick<DeskText, "tookTitle" | "tookBody" | "tookNote"> | null>(null);
   const [open, setOpen] = useState<"approve" | "reject" | "take" | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const lockedBy = lock && !lock.mine ? lock.by ?? "Another reviewer" : null;
   const left = requiredLeft(ticks, REQUIRED);
 
-  async function decide(approve: boolean, reason: string | null, next = false): Promise<string | null> {
+  async function decide(approve: boolean, staffNote: string | null, next = false, codes: string[] = []): Promise<string | null> {
     const sb = browserClient();
     try {
-      await runWithStepUp(() => reviewSalon(sb, salonId, approve, reason), ask); // rule: PR-06, PR-28 (the database checks the lock)
+      await runWithStepUp(() => reviewSalon(sb, salonId, approve, staffNote, codes), ask); // rule: PR-06, PR-28 (the database checks the lock)
     } catch (e) {
       if (isStale(e)) { // decided elsewhere, or someone took the lock (PR-28): say so and reload
         setOpen(null); setAlert(errorText(e)); router.refresh(); return null;
@@ -53,7 +66,7 @@ export function ReviewDesk({ salonId, name, lock, waiting, overdue, owner, child
     } catch (e) {
       return errorText(e);
     }
-    setTook(lockedBy); setOpen(null); setAlert(null); router.refresh();
+    setTook({ tookTitle: x.tookTitle, tookBody: x.tookBody, tookNote: x.tookNote }); setOpen(null); setAlert(null); router.refresh();
     return null;
   }
 
@@ -63,13 +76,13 @@ export function ReviewDesk({ salonId, name, lock, waiting, overdue, owner, child
       {lockedBy ? (
         <section className="lockbar warn" aria-labelledby="lock-h">
           {icons.eye}
-          <div><h2 id="lock-h">{t.lockedTitle(lockedBy, lock!.at)}</h2><p>{t.lockedBody}</p></div>
+          <div><h2 id="lock-h">{x.lockedTitle}</h2><p>{x.lockedBody}</p></div>
           <button type="button" className="plain" onClick={() => setOpen("take")}>{t.takeOver}</button>
         </section>
       ) : took && (
         <section className="lockbar" aria-labelledby="lock-h">
           {icons.eye}
-          <div><h2 id="lock-h">{t.tookTitle(took)}</h2><p>{t.tookBody(took)}</p></div>
+          <div><h2 id="lock-h">{took.tookTitle}</h2><p>{took.tookBody}</p></div>
         </section>
       )}
       <div className="review-grid">
@@ -83,14 +96,14 @@ export function ReviewDesk({ salonId, name, lock, waiting, overdue, owner, child
                 <li key={c}><label><input type="checkbox" checked={ticks[i]} onChange={(e) => setTicks((o) => o.map((v, j) => (j === i ? e.target.checked : v)))} />{c}</label></li>
               ))}
             </ul>
-            {/* TODO(lead, M4 gap 3): "Note for the other reviewer" needs somewhere to store it. */}
           </section>
+          <ReviewNote salonId={salonId} x={note} />
         </div>
       </div>
       <div className="dbar" role="region" aria-label="Decision">
         <span className="wait">{icons.clock}<b>{waiting}</b> {t.waiting}{overdue && <span className="chip bad">{icons.alert}Overdue</span>}</span>
         {lockedBy ? (
-          <span className="dbar-r"><span className="lbl">{t.lockedBar(lockedBy)}</span>
+          <span className="dbar-r"><span className="lbl">{x.lockedBar}</span>
             <button type="button" onClick={() => setOpen("take")}>{icons.key}{t.takeOverToDecide}</button></span>
         ) : (
           <span className="dbar-r">
@@ -101,10 +114,11 @@ export function ReviewDesk({ salonId, name, lock, waiting, overdue, owner, child
         )}
       </div>
       {open === "take" && lockedBy && (
-        <ReasonDialog spec={{ ...t.takeOverSpec(lockedBy), reason: { hint: t.takeOverHint } }} onConfirm={takeOver} onCancel={() => setOpen(null)} />
+        <ReasonDialog spec={{ title: x.takeOver.title, body: x.takeOver.body, confirm: x.takeOver.confirm, reason: { hint: x.takeOver.hint } }} onConfirm={takeOver} onCancel={() => setOpen(null)} />
       )}
-      {open === "approve" && <Approve name={name} ticks={ticks} took={took} icons={icons} onDecide={(next) => decide(true, null, next)} onCancel={() => setOpen(null)} />}
-      {open === "reject" && <Reject name={name} took={took} icons={icons} onSend={(r) => decide(false, r)} onCancel={() => setOpen(null)} />}
+      {open === "approve" && <Approve x={x} ticks={ticks} tookNote={took?.tookNote ?? null} icons={icons} onDecide={(next) => decide(true, null, next)} onCancel={() => setOpen(null)} />}
+      {open === "reject" && <Reject tookNote={took?.tookNote ?? null} x={reject} icons={icons}
+        onSend={(codes, staffNote) => decide(false, staffNote, false, codes)} onCancel={() => setOpen(null)} />}
       {dialog}
     </>
   );
@@ -117,7 +131,7 @@ function useModal() {
   return ref;
 }
 
-function Approve({ name, ticks, took, icons, onDecide, onCancel }: { name: string; ticks: boolean[]; took: string | null; icons: Icons; onDecide: (next: boolean) => Promise<string | null>; onCancel: () => void }) {
+function Approve({ x, ticks, tookNote, icons, onDecide, onCancel }: { x: DeskText; ticks: boolean[]; tookNote: string | null; icons: Icons; onDecide: (next: boolean) => Promise<string | null>; onCancel: () => void }) {
   const ref = useModal();
   const back = useRef<HTMLButtonElement>(null);
   useEffect(() => { back.current?.focus(); }, []); // after showModal, which focuses the first button (the close icon)
@@ -126,14 +140,14 @@ function Approve({ name, ticks, took, icons, onDecide, onCancel }: { name: strin
   const go = async (next: boolean) => { if (busy) return; setBusy(true); setErr(await onDecide(next)); setBusy(false); };
   return (
     <dialog ref={ref} className="dlg" aria-labelledby="ap-h" aria-describedby="ap-d" onClose={onCancel}>
-      <div className="dlg-h"><span className="dlg-i ok">{icons.check}</span><div><h2 id="ap-h">{t.approveTitle(name)}</h2><p id="ap-d">{t.approveBody}</p></div>
+      <div className="dlg-h"><span className="dlg-i ok">{icons.check}</span><div><h2 id="ap-h">{x.approveTitle}</h2><p id="ap-d">{x.approveBody}</p></div>
         <button type="button" className="icon-btn" aria-label={t.cancel} onClick={() => ref.current?.close()}>{icons.x}</button></div>
       <ul className="dlg-list">
         {t.checks.map((c) => <li key={c}>{icons.check}{c}</li>)}
         <li className="muted">{ticks[REQUIRED] ? icons.check : icons.minus}{t.optionalShort}{!ticks[REQUIRED] && <span>{t.optionalNotDone}</span>}</li>
       </ul>
-      <p className="fine">{t.approveAudit}</p>
-      {took && <p className="fine">{icons.eye}{t.tookNote(took)}</p>}
+      <p className="fine">{x.approveAudit}</p>
+      {tookNote && <p className="fine">{icons.eye}{tookNote}</p>}
       {err && <p role="alert" className="err">{err}</p>}
       <div className="dlg-f">
         <button ref={back} type="button" className="plain" onClick={() => ref.current?.close()}>{t.back}</button>
@@ -144,25 +158,44 @@ function Approve({ name, ticks, took, icons, onDecide, onCancel }: { name: strin
   );
 }
 
-function Reject({ name, took, icons, onSend, onCancel }: { name: string; took: string | null; icons: Icons; onSend: (reason: string) => Promise<string | null>; onCancel: () => void }) {
+function Reject({ tookNote, x, icons, onSend, onCancel }: {
+  tookNote: string | null; x: RejectText; icons: Icons; onSend: (codes: string[], staffNote: string | null) => Promise<string | null>; onCancel: () => void;
+}) {
   const ref = useModal();
   const [picked, setPicked] = useState<string[]>([]);
+  const [lang, setLang] = useState("gu");
+  const [staffNote, setStaffNote] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
-  // TODO(lead, M4 gap 1): reasons go as one English text inside needs_fix until reason codes with per-language wording exist.
-  const send = async () => { if (busy || !picked.length) return; setBusy(true); setErr(await onSend(picked.join("; "))); setBusy(false); };
+  const send = async () => { if (busy || !picked.length) return; setBusy(true); setErr(await onSend(picked, staffNote.trim() || null)); setBusy(false); };
+  // rule: PR-06 the owner reads the reasons inside the approved needs_fix wording, in their language; the database does the same when sending
+  const words = x.reasons.filter((r) => picked.includes(r.code)).map((r) => r.words[lang]).join("; ");
   return (
     <dialog ref={ref} className="dlg wide" aria-labelledby="rj-h" aria-describedby="rj-d" onClose={onCancel}>
-      <div className="dlg-h"><span className="dlg-i bad">{icons.close}</span><div><h2 id="rj-h">{t.rejectTitle(name)}</h2><p id="rj-d">{t.rejectBody}</p></div>
+      <div className="dlg-h"><span className="dlg-i bad">{icons.close}</span><div><h2 id="rj-h">{x.title}</h2><p id="rj-d">{x.body}</p></div>
         <button type="button" className="icon-btn" aria-label={t.cancel} onClick={() => ref.current?.close()}>{icons.x}</button></div>
       <fieldset className="reasons">
-        <legend>{t.reasons}</legend>
-        {t.reasonList.map(([r, area]) => (
-          <label key={r}><input type="checkbox" checked={picked.includes(r)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r] : p.filter((x) => x !== r)))} />
-            <span>{r}</span><span className="lbl">{area}</span></label>
+        <legend>{x.legend}</legend>
+        {x.reasons.map((r) => (
+          <label key={r.code}><input type="checkbox" checked={picked.includes(r.code)} onChange={(e) => setPicked((p) => (e.target.checked ? [...p, r.code] : p.filter((c) => c !== r.code)))} />
+            <span>{r.label}</span><span className="lbl">{r.area}</span></label>
         ))}
       </fieldset>
-      {took && <p className="fine">{icons.eye}{t.tookNote(took)}</p>}
+      <section className="wa-prev" aria-labelledby="pv-h">
+        <h3 id="pv-h" className="sr-only">{x.previewLabel}</h3>
+        <div className="seg" role="radiogroup" aria-label={x.previewTabs}>
+          {x.langs.map(([k, v]) => <label key={k}><input type="radio" name="pv-lang" value={k} checked={lang === k} onChange={() => setLang(k)} />{v}</label>)}
+        </div>
+        <div className="wa-bubble" lang={lang} aria-live="polite">
+          <b>Vaaro</b>
+          <p>{words ? (x.frames[lang] ?? "{reason}").replace("{reason}", words) : <span className="muted">{x.previewEmpty}</span>}</p>
+        </div>
+        <p className="fine">{x.line}</p>
+      </section>
+      <label className="field">{x.staffNote}
+        <textarea rows={2} maxLength={500} value={staffNote} onChange={(e) => setStaffNote(e.target.value)} aria-describedby="rj-n" />
+        <span id="rj-n" className="fine">{x.staffNoteHelp}</span></label>
+      {tookNote && <p className="fine">{icons.eye}{tookNote}</p>}
       {err && <p role="alert" className="err">{err}</p>}
       <div className="dlg-f">
         <button type="button" className="plain" onClick={() => ref.current?.close()}>{t.cancel}<kbd>Esc</kbd></button>
@@ -171,3 +204,29 @@ function Reject({ name, took, icons, onSend, onCancel }: { name: string; took: s
     </dialog>
   );
 }
+
+/** "Note for the other reviewer" (A-024 / A-026): one shared, staff-only note per application, stored with author and time. */
+function ReviewNote({ salonId, x }: { salonId: string; x: NoteText }) {
+  const [text, setText] = useState(x.text);
+  const [saved, setSaved] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  async function save() {
+    setBusy(true); setErr(null); setSaved(null);
+    try { await reviewNote(browserClient(), salonId, text); setSaved(x.saved); } catch (e) { setErr(errorText(e)); }
+    setBusy(false);
+  }
+  return (
+    <section className="pnl" aria-labelledby="note-h">
+      <div className="pnl-h"><h2 id="note-h">{x.title}</h2></div>
+      {x.byLine && <p className="fine">{x.byLine}</p>}
+      <textarea aria-labelledby="note-h" rows={3} maxLength={500} placeholder={x.placeholder} value={text} onChange={(e) => { setText(e.target.value); setSaved(null); }} />
+      <div className="row-h">
+        <span role="status" className="fine">{saved}</span>
+        <button type="button" className="plain" disabled={busy || text.trim() === x.text} onClick={save}>{busy ? t.working : x.save}</button>
+      </div>
+      {err && <p role="alert" className="err">{err}</p>}
+    </section>
+  );
+}
+

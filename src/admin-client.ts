@@ -144,7 +144,7 @@ export async function salonDetail(c: AdminClient, salon: string): Promise<SalonD
 }
 
 /** PR-28 review lock: who holds the application now. Opening claims it when it is free or already mine (so call it for pending salons only). */
-export type ReviewLock = { locked_by_id: string; locked_by_name: string | null; opened_at: string; mine: boolean };
+export type ReviewLock = { locked_by_id: string; locked_by_name: string | null; opened_at: string; mine: boolean; note: ReviewNote | null };
 export async function reviewOpen(c: AdminClient, salon: string): Promise<ReviewLock> {
   return (await call(c.rpc("admin_review_open", { p_salon: salon }))) as unknown as ReviewLock;
 }
@@ -158,8 +158,34 @@ export async function reviewNextFree(c: AdminClient): Promise<string | null> {
 }
 
 /** Approve (reason null) or reject (reason required by the server). Already-decided salons fail with `already_reviewed`. */
-export async function reviewSalon(c: AdminClient, salon: string, approve: boolean, reason: string | null): Promise<void> {
-  await call(c.rpc("admin_review_salon", { salon, approve, reason: opt(reason) }));
+/** Approve, or reject with reasons from the A-028 list (PR-06). `note` is staff-only (audit log), never sent to the owner. */
+export async function reviewSalon(c: AdminClient, salon: string, approve: boolean, note: string | null, codes: string[] = []): Promise<void> {
+  await call(c.rpc("admin_review_salon", { salon, approve, reason: opt(note), ...(codes.length ? { reason_codes: codes } : {}) }));
+}
+/** A-028 list with what the owner reads in each language (preview). */
+export type RejectReason = Ret<"admin_reject_reasons">[number];
+export async function rejectReasons(c: AdminClient): Promise<RejectReason[]> {
+  return (await call(c.rpc("admin_reject_reasons"))) ?? [];
+}
+/** DA-19: the owner's own number; each call is written to the audit log (fresh code, PR-20). */
+export async function revealOwnerPhone(c: AdminClient, salon: string): Promise<string> {
+  return found(await call(c.rpc("admin_reveal_owner_phone", { p_salon: salon })));
+}
+/** Reviewers' note for one application (staff only); an empty text clears it. */
+export type ReviewNote = { text: string; by_id: string | null; by_name: string | null; at: string };
+export async function reviewNote(c: AdminClient, salon: string, note: string): Promise<ReviewNote | null> {
+  return (await call(c.rpc("admin_review_note", { p_salon: salon, p_note: note }))) as unknown as ReviewNote | null;
+}
+/** Saved views of a list page, per admin (A-018). */
+export type SavedView = { id: string; name: string; filters: Record<string, string> };
+export async function savedViews(c: AdminClient, page: "queue"): Promise<SavedView[]> {
+  return ((await call(c.rpc("admin_saved_views", { p_page: page }))) ?? []) as unknown as SavedView[];
+}
+export async function saveView(c: AdminClient, page: "queue", name: string, filters: Record<string, string>): Promise<string> {
+  return found(await call(c.rpc("admin_saved_view_save", { p_page: page, p_name: name, p_filters: filters })));
+}
+export async function deleteView(c: AdminClient, id: string): Promise<void> {
+  await call(c.rpc("admin_saved_view_delete", { p_id: id }));
 }
 export async function suspend(c: AdminClient, salon: string, reason: string): Promise<void> {
   await call(c.rpc("admin_suspend_salon", { p_salon: salon, p_reason: reason }));

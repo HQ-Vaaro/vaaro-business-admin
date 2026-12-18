@@ -453,3 +453,23 @@ dialog.dlg > .fine, dialog.dlg > .err { margin: 12px 20px 0; display: flex; gap:
 .reasons label { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-top: 1px solid var(--chip); font-size: 13px; cursor: pointer; }
 .reasons label span:nth-child(2) { flex: 1; }
 .ok-alert { background: var(--green-t); border-color: #B7DCC6; color: var(--green-ink); }
+/* A-028 language preview and A-024 reviewers' note */
+.seg label { height: 30px; padding: 0 12px; border-radius: var(--r-pill); display: inline-flex; align-items: center; cursor: pointer; }
+.seg label input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label:has(input:checked) { background: #fff; font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
+.seg label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.wa-prev { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+.wa-bubble { background: #e7f7dc; border-radius: 10px; padding: 10px 12px; max-width: 520px; }
+.wa-bubble b { display: block; font-size: 12px; color: var(--green); }
+.wa-bubble p { margin: 2px 0 0; }
+dialog.dlg .field, .pnl textarea { display: flex; flex-direction: column; gap: 4px; margin-top: 12px; width: 100%; }
+.pnl textarea, dialog.dlg textarea { font: inherit; padding: 8px 10px; border: 1px solid var(--edge); border-radius: var(--r-ctl); resize: vertical; }
+/* saved views under Salon approvals; Preferences switch */
+.nv.nv-sub { height: 28px; padding-left: 37px; color: var(--grey); }
+.fsave { margin-left: auto; }
+.switch { display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 10px 0 4px; border-radius: var(--r-pill); border: 1px solid var(--edge); background: #fff; font-weight: 600; flex: none; }
+.switch-knob { width: 34px; height: 20px; border-radius: 10px; background: var(--edge); position: relative; transition: background .15s; }
+.switch-knob::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; }
+.switch[aria-checked="true"] .switch-knob { background: var(--green); }
+.switch[aria-checked="true"] .switch-knob::after { transform: translateX(14px); }
+@media (prefers-reduced-motion: reduce) { .switch-knob, .switch-knob::after { transition: none; } }

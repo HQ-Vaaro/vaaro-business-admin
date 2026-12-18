@@ -30,7 +30,7 @@ const approveFlow = async (page: Page) => {
   await page.getByRole("dialog").getByRole("button", { name: "Approve and go live" }).click();
 };
 
-test("ADM-01: oldest first, Overdue has text, owner phone and Call link, axe clean at 1366x768", async ({ page, context }) => {
+test("ADM-01 / DA-03 / DA-19: oldest first, Overdue has text; the owner phone is masked, each reveal is logged; Call link; axe clean at 1366x768", async ({ page, context }) => {
   const tag = uniq();
   const [a, b, c] = [await salon({ name: `Q${tag} newest`, hoursAgo: 2 }), await salon({ name: `Q${tag} oldest`, hoursAgo: 24 * 9 }), await salon({ name: `Q${tag} middle`, hoursAgo: 30 })];
   await as(context, "ops");
@@ -45,8 +45,11 @@ test("ADM-01: oldest first, Overdue has text, owner phone and Call link, axe cle
   await expect(page.getByRole("heading", { name: `Q${tag} oldest` })).toBeVisible();
   const owner = page.getByRole("region", { name: "Owner" });
   await expect(owner.getByText(b.ownerPhone)).toHaveCount(0); // masked until asked (DA-03)
+  await expect(owner.getByText(/Each view is written to the audit log with your name/)).toBeVisible();
   await owner.getByRole("button", { name: "Show number" }).click();
   await expect(owner.getByText(b.ownerPhone)).toBeVisible();
+  const views = await service().db.from("audit_log").select("action").eq("action", "owner_phone_revealed").eq("target_id", b.id);
+  expect(views.data?.length).toBe(1); // rule: DA-19 each view logged
   await expect(page.getByRole("link", { name: /^Call/ })).toHaveAttribute("href", `tel:${b.ownerPhone}`);
   await expectNoSeriousA11y(page);
   expect([a, c].length).toBe(2);
@@ -104,7 +107,7 @@ test("ONB-10 / PR-06: Approve stays off until the 4 required checks; the confirm
   expect((await db.from("message_outbox").select("id").eq("salon_id", s.id).eq("template", "approval_done")).data).toHaveLength(1);
 });
 
-test("ONB-11 / PR-06: reject needs a reason from the list; the outbox needs_fix carries the picked reasons", async ({ page, context }) => {
+test("ONB-11 / PR-06: reject needs a reason from the list, previewed in gu/en/hi; the owner gets it in their language; the staff note stays staff-only", async ({ page, context }) => {
   const s = await salon({ name: `R${uniq()}` });
   await as(context, "ops");
   await page.goto(`/salons/${s.id}`);
@@ -113,11 +116,18 @@ test("ONB-11 / PR-06: reject needs a reason from the list; the outbox needs_fix 
   await expect(dlg.getByRole("button", { name: "Send rejection" })).toBeDisabled();
   await dlg.getByRole("checkbox", { name: /Shop-front photo is unclear or dark/ }).check();
   await dlg.getByRole("checkbox", { name: /Shop proof is not readable/ }).check();
+  await expect(dlg.locator(".wa-bubble")).toContainText("મંજૂરી પહેલાં એક વસ્તુ સુધારવી છે"); // Gujarati first (the pilot's language)
+  await dlg.getByRole("radio", { name: "English" }).check();
+  await expect(dlg.locator(".wa-bubble")).toContainText("One thing to fix before we approve: the shop-front photo is unclear or dark");
+  await dlg.getByLabel("Note for the team (optional)").fill("Called the owner, they will reshoot");
   await expectNoSeriousA11y(page);
   await dlg.getByRole("button", { name: "Send rejection" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Rejected" })).toBeVisible();
-  const out = await service().db.from("message_outbox").select("vars").eq("salon_id", s.id).eq("template", "needs_fix");
-  expect(JSON.stringify(out.data)).toContain("Shop-front photo is unclear or dark; Shop proof is not readable");
+  const out = await service().db.from("message_outbox").select("vars").eq("salon_id", s.id).eq("template", "needs_fix").single();
+  expect((out.data?.vars as { reason_codes: string[] }).reason_codes).toEqual(["photo_unclear", "proof_unreadable"]);
+  expect(JSON.stringify(out.data)).not.toContain("reshoot");
+  const row = await service().db.from("salons").select("rejection_reason").eq("id", s.id).single();
+  expect(row.data?.rejection_reason).toContain("દુકાનના આગળના ભાગનો ફોટો"); // the owner's language (gu by default)
 });
 
 test("a second action on a decided application says so and reloads", async ({ page, context }) => {
@@ -172,6 +182,70 @@ test("PR-28: a second reviewer sees the lock, decisions are off, Take over needs
   await approveFlow(page); // ops 1 still has the old page: the database refuses
   await expect(page.locator("main [role=alert]").first()).toContainText("Another reviewer has this salon open");
   expect((await service().db.from("salons").select("status").eq("id", s.id).single()).data?.status).toBe("pending");
+});
+
+test("A-024 / PR-28: a note for the other reviewer is stored with its author; Mine lists what I hold", async ({ page, context, browser }) => {
+  const s = await salon({ name: `N${uniq()}` });
+  await as(context, "ops");
+  await page.goto(`/salons/${s.id}`); // opening takes the lock
+  const note = page.getByRole("region", { name: "Note for the other reviewer" });
+  await note.getByRole("textbox").fill("Proof is a Gumasta; owner asked to call after 6 PM");
+  await note.getByRole("button", { name: "Save note" }).click();
+  await expect(note.getByRole("status")).toHaveText("Note saved.");
+  await page.goto("/queue");
+  await page.getByRole("button", { name: /^Mine \(\d+\)$/ }).click();
+  await expect(page.getByRole("link", { name: s.name })).toBeVisible();
+  const ctx2 = await browser.newContext();
+  const b = await signInAs(ctx2, { role: "super_admin", aal: "aal2" });
+  cleanups.push(async () => { await b.cleanup(); await ctx2.close(); });
+  const p2 = await ctx2.newPage();
+  await p2.goto(`/salons/${s.id}`);
+  const note2 = p2.getByRole("region", { name: "Note for the other reviewer" });
+  await expect(note2.getByText(/^Note from E2E ops,/)).toBeVisible();
+  await expect(note2.getByRole("textbox")).toHaveValue("Proof is a Gumasta; owner asked to call after 6 PM");
+  await p2.goto("/queue");
+  await p2.getByRole("button", { name: /^Mine \(\d+\)$/ }).click();
+  await expect(p2.getByRole("link", { name: s.name })).toHaveCount(0); // ops holds it, not me
+});
+
+test("A-018: a saved view is private, shows in the sidebar and opens its filters; it can be deleted", async ({ page, context }) => {
+  const name = `Overdue ${uniq()}`;
+  await as(context, "ops");
+  await page.goto("/queue");
+  await page.getByRole("button", { name: /^Overdue \(\d+\)$/ }).click();
+  await page.getByRole("button", { name: "Save view" }).click();
+  const dlg = page.getByRole("dialog", { name: "Save this view" });
+  await dlg.getByLabel("Name").fill(name);
+  await dlg.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(dlg.getByRole("status")).toContainText(`Saved “${name}”.`);
+  await dlg.getByRole("button", { name: "Cancel" }).first().click();
+  await page.goto("/");
+  await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name }).click();
+  await expect(page).toHaveURL(/\/queue\?tab=overdue$/);
+  await expect(page.getByRole("button", { name: /^Overdue \(\d+\)$/ })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Save view" }).click();
+  await page.getByRole("dialog", { name: "Save this view" }).getByRole("button", { name: `Delete view ${name}` }).click();
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name })).toHaveCount(0);
+});
+
+test("WCAG 2.1.4: single-key shortcuts can be switched off in Preferences", async ({ page, context }) => {
+  const tag = uniq();
+  await salon({ name: `P${tag} old`, hoursAgo: 4000 });
+  await salon({ name: `P${tag} young`, hoursAgo: 3990 });
+  await as(context, "ops");
+  await page.goto("/preferences");
+  await expect(page.getByRole("heading", { level: 1, name: "Keyboard shortcuts" })).toBeVisible();
+  await expectNoSeriousA11y(page);
+  const sw = page.getByRole("switch", { name: "Single-key shortcuts" });
+  await expect(sw).toHaveAttribute("aria-checked", "true");
+  await sw.click();
+  await expect(sw).toHaveAttribute("aria-checked", "false");
+  await page.goto("/queue");
+  await expect(page.getByText("Single-key shortcuts are off.")).toBeVisible();
+  await page.getByRole("searchbox", { name: "Search salon or owner" }).fill(`P${tag}`);
+  await page.getByRole("link", { name: `P${tag} old` }).focus();
+  await page.keyboard.press("j");
+  await expect(page.getByRole("link", { name: `P${tag} old` })).toBeFocused();
 });
 
 test("A-018: tabs, search and J/K with Enter (only while the table has focus); axe clean", async ({ page, context }) => {

@@ -1,5 +1,6 @@
 {
-  "vaaroCommit": "76d749647fe82f9b2bd78e4153d56936b7f2c9ff",
-  "lastMigration": "20261212000116",
-  "syncedAt": "2026-12-18T14:04:37Z"
+  "vaaroCommit": "9c75c985db38bde0957ccc5b33a7b2a847deb949",
+  "lastMigration": "20261212000119",
+  "syncedAt": "2026-12-18T14:40:36Z",
+  "note": "admin_* types for 117-119 hand-written from vaaro PR #76; replace with generated types after it merges (TE-18)"
 }

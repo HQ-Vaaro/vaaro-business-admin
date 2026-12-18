@@ -5,5 +5,5 @@ import { usePathname } from "next/navigation";
 export function Crumb({ items }: { items: { href: string; group: string }[] }) {
   const path = usePathname();
   const hit = items.find((i) => (i.href === "/" ? path === "/" : path.startsWith(i.href)));
-  return <div className="bar-crumb">{hit?.group ?? ""}</div>;
+  return <div className="bar-crumb">{hit?.group ?? (path.startsWith("/preferences") ? "Preferences" : "")}</div>;
 }

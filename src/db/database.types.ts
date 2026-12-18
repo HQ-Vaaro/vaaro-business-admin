@@ -1228,6 +1228,14 @@ isOneToOne: false
 "admin_reveal_phone":
 { Args: { "p_reason": string,"p_target": string }; Returns: string
                            },
+"admin_reject_reasons":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "area": string,"code": string,"en": string,"gu": string,"hi": string,"label": string
+            }[]
+                           },
+"admin_reveal_owner_phone":
+{ Args: { "p_salon": string }; Returns: string
+                           },
 "admin_review_next_free":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
@@ -1236,11 +1244,14 @@ isOneToOne: false
                            },
 "admin_review_queue":
 { Args: { "p_after"?: string,"p_limit"?: number,"p_status"?: string }; Returns: {
-              "area": string,"has_front_photo": boolean,"home_based": boolean,"locked_by_name": string,"name": string,"overdue": boolean,"owner_name": string,"proof_types": (string)[],"resubmission": boolean,"salon_id": string,"submitted_at": string,"type": Database["public"]['Enums']["salon_type"],"waiting_hours": number
+              "area": string,"due_soon": boolean,"has_front_photo": boolean,"home_based": boolean,"locked_by_id": string,"locked_by_name": string,"name": string,"overdue": boolean,"owner_name": string,"proof_types": (string)[],"resubmission": boolean,"salon_id": string,"submitted_at": string,"type": Database["public"]['Enums']["salon_type"],"waiting_hours": number
             }[]
                            },
 "admin_review_salon":
-{ Args: { "approve": boolean,"reason": string,"salon": string }; Returns: undefined
+{ Args: { "approve": boolean,"reason"?: string,"reason_codes"?: (string)[],"salon": string }; Returns: undefined
+                           },
+"admin_review_note":
+{ Args: { "p_note": string,"p_salon": string }; Returns: Json
                            },
 "admin_review_take_over":
 { Args: { "p_reason": string,"p_salon": string }; Returns: undefined
@@ -1253,6 +1264,17 @@ isOneToOne: false
                            },
 "admin_salon_detail":
 { Args: { "p_salon": string }; Returns: Json
+                           },
+"admin_saved_view_delete":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"admin_saved_view_save":
+{ Args: { "p_filters": Json,"p_name": string,"p_page": string }; Returns: string
+                           },
+"admin_saved_views":
+{ Args: { "p_page": string }; Returns: {
+              "filters": Json,"id": string,"name": string
+            }[]
                            },
 "admin_search_customers":
 { Args: { "p_after": string,"p_limit"?: number,"p_q": string }; Returns: {
