@@ -1,0 +1,82 @@
+// Side-by-side images for pull requests: approved design (left) and the built screen (right), 1440 and 1024 px (TE-21).
+// Not a pass/fail check (seeded data differs from the design's sample data); the measurable parts are asserted in shell.spec.ts and login.spec.ts.
+// Run: DESIGN_COMPARE=1 DESIGN_SHOTS=<folder of design PNGs named A-001-Main.png …> E2E_STACK=1 pnpm exec playwright test e2e/design-compare.spec.ts
+import { readFileSync, readdirSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { test, type Page } from "@playwright/test";
+import { signInAs } from "./support/harness";
+
+test.skip(!process.env.DESIGN_COMPARE || !process.env.E2E_STACK, "only on request: DESIGN_COMPARE=1 with the local stack");
+
+const shots = process.env.DESIGN_SHOTS ?? "";
+const out = "docs/design-compare/v2";
+const design = (id: string) => readdirSync(shots).find((f) => f.startsWith(`${id}-`) && f.endsWith(".png"))!;
+
+async function pair(page: Page, id: string, name: string) {
+  mkdirSync(out, { recursive: true });
+  for (const width of [1440, 1024]) {
+    await page.setViewportSize({ width, height: 900 });
+    await page.evaluate(() => document.fonts.ready);
+    const built = (await page.screenshot({ fullPage: false })).toString("base64");
+    const left = width === 1440 ? readFileSync(join(shots, design(id))).toString("base64") : null;
+    const view = await page.context().newPage();
+    await view.setViewportSize({ width: 2 * 1440 + 48, height: 980 });
+    await view.setContent(`<body style="margin:0;padding:16px;background:#ddd;font:600 16px sans-serif;display:flex;gap:16px;align-items:flex-start">
+      <figure style="margin:0;width:1440px"><figcaption>${id} design (approved)</figcaption>${left ? `<img style="width:1440px" src="data:image/png;base64,${left}">` : "<p>Design is drawn at 1440 px; 1024 follows its rail rules.</p>"}</figure>
+      <figure style="margin:0;width:1440px"><figcaption>Built, ${width} px</figcaption><img style="width:${width}px" src="data:image/png;base64,${built}"></figure></body>`);
+    await view.screenshot({ path: `${out}/${id}-${name}-${width}.png`, fullPage: true });
+    await view.close();
+  }
+}
+
+const cleanups: (() => Promise<unknown>)[] = [];
+test.afterEach(async () => { await Promise.all(cleanups.splice(0).map((c) => c())); }); // seeded admins go even if a step fails (at most 2 super admins)
+
+test("M1 shell and M2 sign-in", async ({ browser }) => {
+  test.setTimeout(600_000);
+  // signed out
+  let ctx = await browser.newContext();
+  let page = await ctx.newPage();
+  await page.goto("/login");
+  await pair(page, "A-001", "login");
+  await page.getByLabel("Work email").fill("someone@example.test");
+  await page.getByLabel("Password", { exact: true }).fill("wrong-password-1");
+  await page.getByRole("button", { name: "Continue" }).click();
+  await page.locator("main [role=alert]").waitFor();
+  await pair(page, "A-002", "login-error");
+  await page.goto("/login?expired=1&next=%2Fbookings");
+  await pair(page, "A-009", "signed-out");
+  await ctx.close();
+
+  // password done, code step (aal1)
+  ctx = await browser.newContext();
+  let s = await signInAs(ctx, { role: "ops", aal: "aal1", enrolled: true });
+  cleanups.push(s.cleanup);
+  page = await ctx.newPage();
+  await page.goto("/mfa");
+  await page.getByLabel("Authenticator code").waitFor();
+  await page.getByLabel("Authenticator code").fill("482");
+  await pair(page, "A-003", "code");
+  await page.getByLabel("Authenticator code").fill("000000");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.locator("main [role=alert]").waitFor();
+  await pair(page, "A-004", "code-wrong");
+  // A-008: Auth refuses more tries (429); simulated here, the real limit is Auth's
+  await page.route("**/auth/v1/factors/*/verify", (r) => r.fulfill({ status: 429, contentType: "application/json", body: '{"code":"over_request_rate_limit","msg":"too many"}' }));
+  await page.getByLabel("Authenticator code").fill("111111");
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+  await page.getByRole("heading", { name: "This account is locked" }).waitFor();
+  await pair(page, "A-008", "locked");
+  await ctx.close();
+
+  // shell (A-049 is the Bookings list; the shell is what M1 changes)
+  ctx = await browser.newContext();
+  s = await signInAs(ctx, { role: "super_admin", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  page = await ctx.newPage();
+  await page.goto("/bookings", { waitUntil: "networkidle" });
+  await pair(page, "A-049", "shell-bookings");
+  await page.goto("/", { waitUntil: "networkidle" });
+  await pair(page, "A-011", "shell-dashboard");
+  await ctx.close();
+});

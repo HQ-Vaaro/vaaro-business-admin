@@ -26,7 +26,9 @@ export async function proxy(req: NextRequest) {
   const stale = req.cookies.getAll().filter((c) => isAuthCookie(c.name));
   const url = req.nextUrl.clone();
   url.pathname = "/login";
-  url.search = stale.length ? "?expired=1" : ""; // session end after 8 hours shows a sign-in screen, not an error
+  // A session that ended shows A-009 (not an error) and remembers the page, so signing in again returns there. Checked again by safeNext on use.
+  const back = req.method === "GET" && req.nextUrl.pathname !== "/" ? `&next=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}` : "";
+  url.search = stale.length ? `?expired=1${back}` : "";
   const redirect = NextResponse.redirect(url);
   stale.forEach((c) => redirect.cookies.delete(c.name));
   return redirect;
