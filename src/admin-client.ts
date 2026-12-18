@@ -129,7 +129,7 @@ export type SalonDetail = {
     home_based: boolean; chairs: number; whatsapp: string | null; submitted_at: string | null; reviewed_at: string | null;
     rejection_reason: string | null; suspended_from: string | null;
   };
-  owner: { name: string | null; phone: string | null };
+  owner: { name: string | null }; // rule: DA-03 the full number only through revealOwnerPhone (DA-19)
   services: { name: string; duration_min: number; price_paise: number; active: boolean }[];
   hours: { weekday: number; opens: string; closes: string }[];
   staff: { name: string | null; role: string }[];

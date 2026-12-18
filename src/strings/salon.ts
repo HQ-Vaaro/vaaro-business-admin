@@ -11,8 +11,6 @@ export const detail = {
   none: "Not given",
   owner: "Owner",
   ownerPhone: "Phone",
-  call: "Call",
-  callLabel: (name: string) => `Call ${name}`,
   services: "Services",
   svc: { name: "Service", duration: "Minutes", price: "Price" },
   hours: "Opening hours",

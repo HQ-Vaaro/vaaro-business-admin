@@ -185,7 +185,7 @@ test("PR-28: a second reviewer sees the lock, decisions are off, Take over needs
 });
 
 test("A-024 / PR-28: a note for the other reviewer is stored with its author; Mine lists what I hold", async ({ page, context, browser }) => {
-  const s = await salon({ name: `N${uniq()}` });
+  const s = await salon({ name: `N${uniq()}`, hoursAgo: 3995 }); // among the oldest, so it is on the first page of /queue
   await as(context, "ops");
   await page.goto(`/salons/${s.id}`); // opening takes the lock
   const note = page.getByRole("region", { name: "Note for the other reviewer" });

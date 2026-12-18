@@ -56,11 +56,8 @@ export default async function SalonDetail({ params, searchParams }: { params: Pr
       <section aria-labelledby="own-h" className="panel">
         <h2 id="own-h">{t.owner}</h2>
         <p>{owner.name ?? t.none}</p>
-        {owner.phone && (
-          // The owner's own number, shown in full so ops can call the applicant (Q5). Not a customer phone (DA-03).
-          <p>{t.ownerPhone}: <span>{owner.phone}</span>{" "}
-            <a className="btn" href={`tel:${owner.phone.replace(/[^+\d]/g, "")}`} aria-label={t.callLabel(owner.name ?? s.name)}>{t.call}</a></p>
-        )}
+        {/* rule: DA-03 / DA-19 the full number is shown, logged, only on the approval page; here it stays masked */}
+        {d.owner_phone_masked && <p>{t.ownerPhone}: <span>{d.owner_phone_masked}</span></p>}
       </section>
 
       <section aria-labelledby="ph-h" className="panel">
