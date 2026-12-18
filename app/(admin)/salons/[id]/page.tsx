@@ -4,8 +4,9 @@ import { requireCapability } from "../../../../src/auth/session";
 import { serverClient } from "../../../../src/supabase/server";
 import { AdminError, reviewNextFree, salonDetail } from "../../../../src/admin-client";
 import { SUPABASE_URL } from "../../../../src/supabase/config";
-import { formatIst, typeLabel } from "../../../../src/queue/format";
+import { decisionMode, formatIst, typeLabel } from "../../../../src/queue/format";
 import { DecisionBar } from "../../../../src/queue/DecisionBar";
+import { decide } from "../../../../src/strings/queue";
 import { ReviewPage } from "../../../../src/queue/ReviewPage";
 import { ProofViewer } from "../../../../src/queue/ProofViewer";
 import { detail as t } from "../../../../src/strings/salon";
@@ -96,7 +97,14 @@ export default async function SalonDetail({ params, searchParams }: { params: Pr
         <ul>{d.hours.map((h) => <li key={h.weekday}>{t.days[h.weekday]}: {h.opens.slice(0, 5)} to {h.closes.slice(0, 5)}</li>)}</ul>
       </section>
 
-      <DecisionBar salonId={s.id} status={s.status} />
+      <DecisionBar salonId={s.id} mode={decisionMode(s.status)} x={{
+        title: decide.title, button: { suspend: decide.suspend, unsuspend: decide.unsuspend },
+        done: { suspend: decide.doneSuspended, unsuspend: decide.doneUnsuspended },
+        specs: {
+          suspend: { title: decide.suspendTitle, body: decide.suspendBody, confirm: decide.suspendConfirm, reason: { hint: decide.internalHint }, danger: true },
+          unsuspend: { title: decide.unsuspendTitle, body: decide.unsuspendBody, confirm: decide.unsuspendConfirm, reason: { hint: decide.internalHint } },
+        },
+      }} />
     </>
   );
 }
