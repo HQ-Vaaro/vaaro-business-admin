@@ -74,13 +74,13 @@ test("nav shows only what the role may use; ops sees no Audit log", async ({ pag
   await expect(nav.getByRole("link", { name: "Salons" })).toBeVisible();
   await expect(nav.getByRole("link", { name: "Audit log" })).toHaveCount(0);
   await expect(nav.getByRole("link", { name: "Customers" })).toHaveCount(0);
-  await expect(page.getByText("Operations")).toBeVisible();
+  await expect(page.locator(".bar .tchip", { hasText: /^Ops$/ })).toBeVisible(); // TE-19 role chip, design wording
 });
 
 test("finance sees none of Slice 1's pages and gets no-access for a typed URL", async ({ page, context }) => {
   await as(context, { role: "finance", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(9); // Dashboard, Reports, Services catalogue, Cities, Rules and messages, Templates, Flags, Fees and revenue (FE-01 preview), Open questions
+  await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link")).toHaveCount(9); // Dashboard, Reports, Shadow ledger (FE-01 preview), Catalogue, Settings, Cities, Templates, Flags, Open questions
   await page.goto("/salons");
   await expect(page).toHaveURL(/\/no-access$/);
 });
@@ -88,10 +88,70 @@ test("finance sees none of Slice 1's pages and gets no-access for a typed URL", 
 test("shell: top bar, sign out, and axe clean at 1366x768", async ({ page, context }) => {
   await as(context, { role: "super_admin", aal: "aal2" });
   await page.goto("/");
-  await expect(page.getByText(/Second factor valid for \d+ minutes?/)).toBeVisible();
+  await expect(page.locator(".bar .tchip").filter({ hasText: /Step-up valid until \d{1,2}:\d{2} [AP]M/ })).toBeVisible(); // rule: PR-20
   await expectNoSeriousA11y(page);
   await page.getByRole("button", { name: "Sign out" }).click();
   await expect(page).toHaveURL(/\/login$/);
   await page.goto("/salons");
   await expect(page).toHaveURL(/\/login/);
+});
+
+// TE-21: the approved Admin v2 shell (admin/HANDOFF.md §2, lib-admin-shell.js). Values measured, not eyeballed.
+test.describe("TE-21 design shell", () => {
+  test("1440: sidebar 232, top bar 52 with the dashed tear line, title with its ink tab, design tokens", async ({ page, context }) => {
+    await as(context, { role: "super_admin", aal: "aal2" });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/bookings");
+    const m = await page.evaluate(() => {
+      const cs = (q: string, pseudo?: string) => getComputedStyle(document.querySelector(q)!, pseudo);
+      return {
+        side: document.querySelector(".side")!.getBoundingClientRect().width, bar: document.querySelector(".bar")!.getBoundingClientRect().height,
+        tear: cs(".bar").borderBottomStyle, body: cs("body").backgroundColor, h1: cs("main h1").fontSize, h1w: cs("main h1").fontWeight,
+        tab: cs("main h1", "::before").width, active: cs(".nv.on").boxShadow, groups: [...document.querySelectorAll(".nav-h")].map((g) => g.textContent),
+      };
+    });
+    expect(m.side).toBe(232);
+    expect(m.bar).toBe(52);
+    expect(m.tear).toBe("dashed");
+    expect(m.body).toBe("rgb(246, 245, 242)"); // cream #F6F5F2
+    expect([m.h1, m.h1w, m.tab]).toEqual(["20px", "600", "6px"]);
+    expect(m.active).toContain("inset");
+    expect(m.groups).toEqual(["Overview", "Review and trust", "Marketplace", "Platform"]);
+    await expect(page.getByRole("link", { name: "Bookings" })).toHaveAttribute("aria-current", "page");
+    await expect(page.locator(".bar-crumb")).toHaveText("Marketplace");
+  });
+
+  test("1024: the sidebar is an 88 px rail and every item keeps a visible label", async ({ page, context }) => {
+    await as(context, { role: "super_admin", aal: "aal2" });
+    await page.setViewportSize({ width: 1024, height: 768 });
+    await page.goto("/");
+    expect((await page.locator(".side").boundingBox())!.width).toBe(88);
+    await expect(page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "Salon approvals" }).locator(".nv-t")).toBeVisible();
+    await expectNoSeriousA11y(page);
+  });
+
+  test("Ctrl K opens the page menu (navigation only); Esc closes it", async ({ page, context }) => {
+    await as(context, { role: "super_admin", aal: "aal2" });
+    await page.goto("/", { waitUntil: "networkidle" }); // the shortcut listener exists once the page is interactive
+    const dlg = page.getByRole("dialog", { name: "Go to a page" });
+    await expect(async () => { await page.keyboard.press("Control+k"); await expect(dlg).toBeVisible({ timeout: 500 }); }).toPass();
+    await page.keyboard.type("audit");
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/\/audit$/);
+    await page.keyboard.press("Control+k");
+    await page.keyboard.press("Escape");
+    await expect(dlg).toBeHidden();
+  });
+
+  test("A-095: offline shows the banner and pauses actions; back online resumes", async ({ page, context }) => {
+    await as(context, { role: "super_admin", aal: "aal2" });
+    await page.goto("/settings");
+    await context.setOffline(true);
+    await expect(page.locator(".offline")).toContainText("Actions are paused until you reconnect.");
+    await expect(page.locator("fieldset.gate")).toHaveAttribute("disabled", "");
+    await expect(page.locator("fieldset.gate").locator("input, button").first()).toBeDisabled(); // controls inside a disabled fieldset
+    await context.setOffline(false);
+    await expect(page.getByText("You are offline.")).toBeHidden();
+    await expect(page.locator("fieldset.gate")).not.toHaveAttribute("disabled");
+  });
 });

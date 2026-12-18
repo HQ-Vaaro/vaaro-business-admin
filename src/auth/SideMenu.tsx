@@ -2,13 +2,12 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 
-/** Desktop: the menu is always shown. Small screens: it sits behind a Menu button (aria-expanded) and closes after a page change. */
+/** Laptop (design widths 1024 to 1440): the menu is always shown, as a rail at 1100 px and below. Below 760 px it sits behind a Menu button (aria-expanded) and closes after a page change. */
 export function SideMenu({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(true);
   const path = usePathname();
   useEffect(() => {
-    // collapse once on small screens; on desktop the CSS ignores `hidden` state because the button is not shown there
-    if (window.matchMedia("(max-width: 900px)").matches) setOpen(false);
+    if (window.matchMedia("(max-width: 760px)").matches) setOpen(false);
   }, [path]);
   return (
     <>

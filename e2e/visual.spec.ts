@@ -5,7 +5,7 @@ import { signInAs } from "./support/harness";
 test.skip(!process.env.E2E_STACK, "needs the local Supabase stack: set E2E_STACK=1 after pnpm db:start");
 
 const ROUTES = ["/", "/reports", "/queue", "/ratings", "/privacy", "/salons", "/customers", "/bookings", "/catalogue", "/cities", "/settings", "/templates", "/flags", "/revenue", "/admins", "/audit", "/questions"];
-const LOADED = ["400", "500", "600"]; // the weights app/layout.tsx loads; any other weight is faux-bolded by the browser and looks smudged
+const LOADED = ["400", "600"]; // the weights app/layout.tsx loads; any other weight is faux-bolded by the browser and looks smudged
 
 let cleanup: () => Promise<unknown>;
 test.afterAll(async () => { await cleanup?.(); });

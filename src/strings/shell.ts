@@ -1,8 +1,8 @@
 // Admin UI is English only (plan default, Question 4). One strings file per task.
 export const shell = {
   brand: "Vaaro Admin",
-  nav: { review: "Salon approvals", salons: "Salons", customers: "Customers", audit: "Audit log", privacy: "Privacy requests" },
-  roles: { super_admin: "Super admin", ops: "Operations", support: "Support", finance: "Finance" } as Record<string, string>,
+  nav: { review: "Salon approvals", salons: "Salons", customers: "Customers", audit: "Audit log", privacy: "Privacy" },
+  roles: { super_admin: "Super Admin", ops: "Ops", support: "Support", finance: "Finance" } as Record<string, string>,
   login: {
     title: "Admin sign in",
     help: "Sign in with your email and password. You will be asked for a code from your authenticator app next. Accounts are created by a super admin; there is no sign-up.",
