@@ -1050,16 +1050,10 @@ isOneToOne: false
                   ]
                 },"salon_bookings_v": {
                   Row: {
-                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null
+                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"first_at_salon": boolean | null,"id": string,"new_to_vaaro": boolean | null,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null
                   }
                   ComputedFields: never
-                  Insert: {
-                           "created_at"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: never,"id"?: string | null,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string | null,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"source"?: Database["public"]['Enums']["booking_source"] | null,"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"] | null,"updated_at"?: string | null,"visit_code"?: never
-                         }
-                        Update: {
-                           "created_at"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: never,"id"?: string | null,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string | null,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"source"?: Database["public"]['Enums']["booking_source"] | null,"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"] | null,"updated_at"?: string | null,"visit_code"?: never
-                         }
-                        Relationships: [
+                  Relationships: [
                     {
       foreignKeyName: "bookings_customer_id_fkey"
       columns: ["customer_id"]
@@ -1459,6 +1453,9 @@ isOneToOne: false
                            },
 "booking_customer_label":
 { Args: { "p_name": string }; Returns: string
+                           },
+"booking_customer_newness":
+{ Args: { "booking_id": string }; Returns: Record<string, unknown>
                            },
 "booking_customer_phone":
 { Args: { "booking_id": string }; Returns: string

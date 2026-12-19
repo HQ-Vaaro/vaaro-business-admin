@@ -39,6 +39,7 @@ describe("display", () => {
     expect(areaOf("salon_video_max_mb")).toBe("Media");
     expect(areaOf("fee_amount_paise")).toBe("Shadow fee (analysis only)");
     expect(areaOf("something_new")).toBe("Other");
+    expect(areaOf("new_customer_days")).toBe("Booking"); // rule: BK-29 new customer tag (migration 121)
     const g = groupRows([row({ key: "otp_ip_limit" }), row({ key: "late_grace_minutes" })]);
     expect(g.map(([n]) => n)).toEqual(["Booking", "OTP and sign-in"]);
   });
