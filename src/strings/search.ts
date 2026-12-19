@@ -1,15 +1,5 @@
-// Admin UI is English only (Question 4). Strings for Task 8: salon and customer search, phone reveal.
+// Admin UI is English only (Question 4). Strings for Task 8: customer search, phone reveal.
 export const search = {
-  salons: {
-    title: "Salons",
-    queryLabel: "Search by salon name, area, owner name or last four digits of the owner's phone",
-    statusLabel: "Status",
-    statusAll: "Any status",
-    statuses: { pending: "Waiting for review", approved: "Approved", rejected: "Rejected", live: "Live", paused: "Paused", suspended: "Suspended" } as Record<string, string>,
-    submit: "Search",
-    empty: "No salons match that search.",
-    cols: { name: "Salon", area: "Area", owner: "Owner", phone: "Owner phone (hidden)", status: "Status" },
-  },
   customers: {
     title: "Customers",
     queryLabel: "Search by name, full phone number or last four digits",

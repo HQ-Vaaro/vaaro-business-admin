@@ -137,6 +137,19 @@ export type SalonDetail = {
   proofs: { id: string; proof_type: string; status: string; uploaded_at: string; purged: boolean }[];
   photos: { id: string; kind: "cover" | "gallery"; bucket: string; path: string; thumb_path: string | null }[];
   owner_phone_masked?: string | null; // rule: DA-03 (N-10)
+  // A-036 / A-040 (migrations 103 and 125)
+  live_since?: string | null;
+  approval?: { minutes: number; by_name: string | null } | null;
+  bookings_28d?: { total: number; marketplace: number; own_channel: number; walk_in_phone: number };
+  rating?: { average: number | null; count: number; flagged: boolean };
+  today?: { booked: number; walk_in: number; total: number };
+  last_active?: { at: string | null };
+  profile?: { auto_accept: boolean; services_count: number; from_price_paise: number | null; app_joins_28d: number };
+  media?: { photos: number; videos: number; logo: boolean; front: boolean };
+  suspension?: { at: string; by_name: string | null; reason: string | null; reason_code: string | null; upcoming_kept: number; messaged: number; waiting_meta: number } | null;
+  recent_bookings?: { id: string; slot_start: string; service: string | null; status: string }[];
+  recent_ratings?: { stars: number; comment: string | null; at: string; name: string | null }[];
+  activity?: { action: string; at: string; by_name: string | null; reason: string | null }[];
 };
 
 export async function salonDetail(c: AdminClient, salon: string): Promise<SalonDetail> {
@@ -168,8 +181,14 @@ export async function rejectReasons(c: AdminClient): Promise<RejectReason[]> {
   return (await call(c.rpc("admin_reject_reasons"))) ?? [];
 }
 /** DA-19: the owner's own number; each call is written to the audit log (fresh code, PR-20). */
-export async function revealOwnerPhone(c: AdminClient, salon: string): Promise<string> {
-  return found(await call(c.rpc("admin_reveal_owner_phone", { p_salon: salon })));
+/** Also on a live salon (Q64); `message` is for "Message owner" (wa.me). Both are logged with their purpose. */
+export async function revealOwnerPhone(c: AdminClient, salon: string, purpose: "show" | "message" = "show"): Promise<string> {
+  return found(await call(c.rpc("admin_reveal_owner_phone", { p_salon: salon, p_purpose: purpose })));
+}
+/** DA-19 (Q65): the salon list for super_admin, never with phone numbers; reason and fresh code required, audited. */
+export type SalonExportRow = Ret<"admin_salons_export">[number];
+export async function salonsExport(c: AdminClient, reason: string): Promise<SalonExportRow[]> {
+  return (await call(c.rpc("admin_salons_export", { p_reason: reason }))) ?? [];
 }
 /** Reviewers' note for one application (staff only); an empty text clears it. */
 export type ReviewNote = { text: string; by_id: string | null; by_name: string | null; at: string };
@@ -187,8 +206,24 @@ export async function saveView(c: AdminClient, page: "queue", name: string, filt
 export async function deleteView(c: AdminClient, id: string): Promise<void> {
   await call(c.rpc("admin_saved_view_delete", { p_id: id }));
 }
-export async function suspend(c: AdminClient, salon: string, reason: string): Promise<void> {
-  await call(c.rpc("admin_suspend_salon", { p_salon: salon, p_reason: reason }));
+/** PR-21: `note` is staff-only (audit log); `code` is one of SUSPEND_CODES (A-038). Needs a fresh code (PR-20). */
+export async function suspend(c: AdminClient, salon: string, note: string, code?: SuspendCode): Promise<void> {
+  await call(c.rpc("admin_suspend_salon", { p_salon: salon, p_reason: note, ...(code ? { p_code: code } : {}) }));
+}
+export const SUSPEND_CODES = ["abuse", "fake_bookings", "safety", "other"] as const; // rule: PR-21 closed list (migration 125)
+export type SuspendCode = (typeof SUSPEND_CODES)[number];
+/** Who will get the one WhatsApp message if this salon is suspended now (A-038): per language, and whether each wording is approved. */
+export type SuspendPreview = { upcoming: number; customers: number; by_language: Record<string, number>; template_ready: Record<string, boolean> | null };
+export async function suspendPreview(c: AdminClient, salon: string): Promise<SuspendPreview> {
+  return found((await call(c.rpc("admin_suspend_preview", { p_salon: salon }))) as unknown as SuspendPreview | null);
+}
+/** A-033 Salons list: keyset by (name, id), 25 a page. */
+export type SalonTab = "all" | "live" | "flagged" | "suspended" | "waiting" | "needs_fix";
+export type SalonListRow = Ret<"admin_salons_list">[number];
+export async function salonsList(c: AdminClient, o: { tab: SalonTab; q?: string; area?: string | null; type?: string | null; after?: { name: string; id: string } | null; limit?: number }): Promise<SalonListRow[]> {
+  return (await call(c.rpc("admin_salons_list", {
+    p_tab: o.tab, p_q: opt(o.q), p_area: opt(o.area), p_type: opt(o.type), p_after_name: opt(o.after?.name), p_after_id: opt(o.after?.id), p_limit: o.limit ?? 25,
+  }))) ?? [];
 }
 export async function unsuspend(c: AdminClient, salon: string, reason: string): Promise<void> {
   await call(c.rpc("admin_unsuspend_salon", { p_salon: salon, p_reason: reason }));

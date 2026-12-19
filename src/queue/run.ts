@@ -1,5 +1,5 @@
 import { AdminError } from "../admin-client";
-import { errors } from "../strings/queue";
+import { errors } from "../strings/dialogs";
 
 /** Run an action; on `needs_stepup` ask for a TOTP code (ask → true when verified) and retry once. The wrappers throw, so this differs from withStepUp. */
 export async function runWithStepUp<T>(act: () => Promise<T>, ask: () => Promise<boolean>): Promise<T> {

@@ -115,3 +115,41 @@ test("M4 salon approvals", async ({ browser }) => {
   await pair(page, "A-029", "approve-confirm");
   await ctx.close();
 });
+
+test("M5 salons", async ({ browser }) => {
+  test.setTimeout(600_000);
+  const { seedSalon, removeSalon, service } = await import("./support/salons");
+  const { totp } = await import("./support/harness");
+  const salon = await seedSalon({ name: "Royal Cut Barber", status: "live", type: "barber" }); // as drawn on A-038..A-040
+  cleanups.push(() => removeSalon(salon));
+  const { db } = service();
+  const svc = (await db.from("services").select("id").eq("salon_id", salon.id).single()).data!.id as string;
+  const at = (h: number) => new Date(Date.now() + h * 3_600_000).toISOString();
+  const rows = (await db.from("bookings").insert([
+    { salon_id: salon.id, service_id: svc, customer_name: "Meera", customer_phone: "+919000077011", source: "phone", status: "accepted", slot_start: at(4), slot_end: at(4.5) },
+    { salon_id: salon.id, service_id: svc, customer_name: "Hardik", customer_phone: "+919000077012", source: "marketplace", status: "requested", slot_start: at(26), slot_end: at(26.5) },
+    { salon_id: salon.id, service_id: svc, customer_name: "Nirav", customer_phone: "+919000077013", source: "marketplace", status: "done", slot_start: at(-20), slot_end: at(-19.5) },
+  ]).select("id")).data!;
+  await db.from("ratings").insert({ booking_id: rows[2]!.id, salon_id: salon.id, stars: 4, comment: "Good haircut, fair price." });
+
+  const ctx = await browser.newContext();
+  const s = await signInAs(ctx, { role: "super_admin", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  const page = await ctx.newPage();
+  await page.goto("/salons", { waitUntil: "networkidle" });
+  await pair(page, "A-033", "salons-list"); // the design draws the loading state; the built pair shows the loaded list with the same columns
+  await page.goto(`/salons/${salon.id}`, { waitUntil: "networkidle" });
+  await pair(page, "A-036", "salon-detail");
+  await page.getByRole("button", { name: "Suspend salon" }).click();
+  const dlg = page.getByRole("dialog");
+  await dlg.waitFor();
+  await pair(page, "A-038", "suspend-empty");
+  await dlg.getByRole("radio", { name: "Customers reported abuse" }).check();
+  await dlg.getByLabel("Note for the audit log (required)").fill("Three customers reported abusive messages from the owner on 14 and 15 Dec. Case ref #A-0412.");
+  await dlg.getByLabel("Authenticator code (needed to suspend)").fill(totp(s.secret));
+  await pair(page, "A-039", "suspend-ready");
+  await dlg.getByRole("button", { name: "Suspend salon" }).click();
+  await page.getByRole("button", { name: "Reinstate salon" }).waitFor();
+  await pair(page, "A-040", "suspended");
+  await ctx.close();
+});

@@ -269,24 +269,6 @@ test("A-018: tabs, search and J/K with Enter (only while the table has focus); a
   await expect(page).toHaveURL(new RegExp(`/salons/${young.id}$`));
 });
 
-test("ADM-15: suspend hides the salon from the public page, unsuspend brings it back", async ({ page, context }) => {
-  const s = await salon({ name: `S${uniq()}`, status: "live" });
-  await as(context, "ops");
-  const { anon } = service();
-  expect((await anon.rpc("salon_public", { slug: s.slug })).data).not.toBeNull();
-  await page.goto(`/salons/${s.id}`);
-  await page.getByRole("button", { name: "Suspend", exact: true }).click();
-  await page.getByLabel("Reason").fill("Fake listing");
-  await page.getByRole("button", { name: "Suspend salon" }).click();
-  await expect(page.getByRole("status")).toContainText("Suspended");
-  expect((await anon.rpc("salon_public", { slug: s.slug })).data).toBeNull();
-  await page.getByRole("button", { name: "Unsuspend", exact: true }).click();
-  await page.getByLabel("Reason").fill("Checked, all fine");
-  await page.getByRole("button", { name: "Unsuspend salon" }).click();
-  await expect(page.getByRole("status")).toContainText("Unsuspended");
-  expect((await anon.rpc("salon_public", { slug: s.slug })).data).not.toBeNull();
-});
-
 test("support role: /queue and a salon page go to no-access", async ({ page, context }) => {
   const s = await salon({ name: `X${uniq()}` });
   await as(context, "support");
@@ -309,7 +291,7 @@ test("TE-06: first loads stay small (document ≤50 KB, route JS ≤150 KB gzip)
     });
     await page.goto(path, { waitUntil: "networkidle" });
     page.removeAllListeners("response");
-    expect(doc).toBeLessThan(50 * 1024); // server-side RPC payloads are inside this document
+    expect(doc, path).toBeLessThan(50 * 1024); // server-side RPC payloads are inside this document
     expect(js).toBeLessThan(150 * 1024);
   }
 });

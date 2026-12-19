@@ -56,9 +56,10 @@ const P = {
 export type IconName = keyof typeof P;
 
 /** Decorative icon (aria-hidden): the text beside it carries the meaning (WCAG 1.4.1). */
+// className only when set: an undefined prop is still written into every page's payload (TE-06 document budget)
 export function Icon({ name, size = 18, sw = 1.75, className }: { name: IconName; size?: number; sw?: number; className?: string }) {
   return (
-    <svg className={className} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg {...(className ? { className } : {})} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
       <path d={P[name]} />
     </svg>
   );
