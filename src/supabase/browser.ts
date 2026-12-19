@@ -4,8 +4,8 @@ import type { Database } from "../db/database.types";
 type Real = ReturnType<typeof createBrowserClient<Database>>;
 let real: Promise<Real> | undefined;
 const load = () =>
-  (real ??= Promise.all([import("@supabase/ssr"), import("./config")]).then(([{ createBrowserClient }, { SUPABASE_URL, SUPABASE_ANON_KEY, timedFetch }]) =>
-    createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: timedFetch } })));
+  (real ??= Promise.all([import("@supabase/ssr"), import("./config")]).then(([{ createBrowserClient }, { SUPABASE_URL, SUPABASE_ANON_KEY, timedFetch, COOKIE_OPTIONS }]) =>
+    createBrowserClient<Database>(SUPABASE_URL, SUPABASE_ANON_KEY, { global: { fetch: timedFetch }, cookieOptions: COOKIE_OPTIONS })));
 
 // A property path that resolves only when it is called. supabase-js is ~70 KB gzip and nothing needs it
 // before a click or a submit, so it loads then, as its own chunk, instead of in every page's first load (TE-06).

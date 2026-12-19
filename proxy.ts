@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
-import { SUPABASE_ANON_KEY, SUPABASE_URL, timedFetch } from "./src/supabase/config";
+import { COOKIE_OPTIONS, SUPABASE_ANON_KEY, SUPABASE_URL, timedFetch } from "./src/supabase/config";
 
 const PUBLIC = ["/login"];
 const isAuthCookie = (name: string) => /^sb-.+-auth-token/.test(name);
@@ -11,6 +11,7 @@ export async function proxy(req: NextRequest) {
   let res = NextResponse.next({ request: req });
   const sb = createServerClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
     global: { fetch: timedFetch },
+    cookieOptions: COOKIE_OPTIONS,
     cookies: {
       getAll: () => req.cookies.getAll(),
       setAll(list) {
@@ -30,6 +31,7 @@ export async function proxy(req: NextRequest) {
   const back = req.method === "GET" && req.nextUrl.pathname !== "/" ? `&next=${encodeURIComponent(req.nextUrl.pathname + req.nextUrl.search)}` : "";
   url.search = stale.length ? `?expired=1${back}` : "";
   const redirect = NextResponse.redirect(url);
+  redirect.headers.set("Cache-Control", "no-store"); // next.config headers do not reach proxy responses
   stale.forEach((c) => redirect.cookies.delete(c.name));
   return redirect;
 }
