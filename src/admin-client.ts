@@ -93,7 +93,7 @@ export async function dashboardWeek(c: AdminClient, weekStart?: string): Promise
   return (await call(c.rpc("admin_dashboard_week", { p_week_start: opt(weekStart) }))) as unknown as DashboardWeek;
 }
 /** PR-29: counts of what waits on the caller's role. */
-export type Bell = { total: number; items: { kind: "salon_review" | "appeals" | "flagged_ratings" | "templates"; count: number }[] };
+export type Bell = { total: number; items: { kind: "salon_review" | "appeals" | "flagged_ratings" | "templates" | "salon_requests"; count: number }[] };
 export async function bell(c: AdminClient): Promise<Bell> {
   return (await call(c.rpc("admin_bell"))) as unknown as Bell;
 }
@@ -558,4 +558,39 @@ export async function reportTopServices(c: AdminClient, w: Window & { limit?: nu
 }
 export async function feePreview(c: AdminClient, w: Window = {}): Promise<FeePreviewRow[]> {
   return (await call(c.rpc("admin_fee_preview", { p_city: opt(w.city), p_days: w.days ?? 30 }))) ?? [];
+}
+
+// ---------- Salon requests (PR-32, A-128..A-132; migration 127, capability salon_requests) ----------
+// Admin never sees who asked or any phone number: the functions do not return them.
+export type AskStatus = "new" | "contacted" | "onboarding" | "joined" | "opt_out_pending" | "not_interested";
+export type AskRow = {
+  id: string; name: string; area: string; slug: string; status: AskStatus; count: number; first_asked: string | null; last_asked: string | null;
+  possible_duplicates: number; latest_note: { body: string; created_at: string } | null;
+};
+export type AskTotals = Record<AskStatus | "all" | "asks", number> & { first_asked: string | null };
+export type AskList = { totals: AskTotals; rows: AskRow[] };
+export type AskDetail = {
+  id: string; name: string; area: string; area_id: string; slug: string; status: AskStatus; maps_url: string | null; merged_into: string | null;
+  owner_closed_at: string | null; joined_at: string | null; count: number; first_asked: string | null; last_asked: string | null;
+  per_day: { day: string; n: number }[]; notes: { id: string; body: string; author: string | null; created_at: string }[];
+  possible_duplicates: { id: string; name: string; status: AskStatus; count: number }[];
+  salon: { id: string; name: string; slug: string; status: string } | null;
+};
+export async function salonAsks(c: AdminClient, o: { status?: AskStatus | null; search?: string; offset?: number; limit?: number } = {}): Promise<AskList> {
+  return found((await call(c.rpc("admin_salon_asks", { p_status: opt(o.status), p_search: opt(o.search), p_offset: o.offset ?? 0, p_limit: o.limit ?? 25 }))) as unknown as AskList | null);
+}
+export async function salonAsk(c: AdminClient, id: string): Promise<AskDetail> {
+  return found((await call(c.rpc("admin_salon_ask", { p_id: id }))) as unknown as AskDetail | null);
+}
+/** Joined needs the salon (unless already linked); opt_out_pending is set only by the owner's tap (Q73). Audited. */
+export async function setAskStatus(c: AdminClient, id: string, status: Exclude<AskStatus, "opt_out_pending">, salon?: string | null): Promise<AskDetail> {
+  return found((await call(c.rpc("admin_set_ask_status", { p_id: id, p_status: status, ...(salon ? { p_salon: salon } : {}) }))) as unknown as AskDetail | null);
+}
+/** A-132: same area only; people are counted once; audited. Returns the kept request. */
+export async function mergeAsks(c: AdminClient, keep: string, merge: string): Promise<AskDetail> {
+  return found((await call(c.rpc("admin_merge_asks", { p_keep: keep, p_merge: merge }))) as unknown as AskDetail | null);
+}
+/** Staff-only field note, 1 to 1000 characters. */
+export async function addAskNote(c: AdminClient, id: string, body: string): Promise<AskDetail> {
+  return found((await call(c.rpc("admin_add_ask_note", { p_id: id, p_body: body }))) as unknown as AskDetail | null);
 }

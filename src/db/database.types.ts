@@ -771,6 +771,84 @@ isOneToOne: true
                   Relationships: [
                     
                   ]
+                },"salon_ask_notes": {
+                  Row: {
+                    "admin_id": string | null,"ask_id": string,"body": string,"created_at": string,"id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id"?: string | null,"ask_id": string,"body": string,"created_at"?: string,"id"?: string
+                  }
+                  Update: {
+                    "admin_id"?: string | null,"ask_id"?: string,"body"?: string,"created_at"?: string,"id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salon_ask_notes_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salon_ask_notes_ask_id_fkey"
+      columns: ["ask_id"]
+isOneToOne: false
+      referencedRelation: "salon_asks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"salon_ask_voices": {
+                  Row: {
+                    "ask_id": string,"created_at": string,"told_at": string | null,"user_id": string | null,"voter_key": string,"whatsapp_ok": boolean,"whatsapp_ok_at": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "ask_id": string,"created_at"?: string,"told_at"?: string | null,"user_id"?: string | null,"voter_key": string,"whatsapp_ok"?: boolean,"whatsapp_ok_at"?: string | null
+                  }
+                  Update: {
+                    "ask_id"?: string,"created_at"?: string,"told_at"?: string | null,"user_id"?: string | null,"voter_key"?: string,"whatsapp_ok"?: boolean,"whatsapp_ok_at"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salon_ask_voices_ask_id_fkey"
+      columns: ["ask_id"]
+isOneToOne: false
+      referencedRelation: "salon_asks"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"salon_asks": {
+                  Row: {
+                    "area_id": string,"created_at": string,"created_by": string | null,"id": string,"joined_at": string | null,"maps_url": string | null,"merged_into": string | null,"name": string,"name_key": string,"owner_closed_at": string | null,"salon_id": string | null,"slug": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area_id": string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"joined_at"?: string | null,"maps_url"?: string | null,"merged_into"?: string | null,"name": string,"name_key": string,"owner_closed_at"?: string | null,"salon_id"?: string | null,"slug": string,"status"?: string
+                  }
+                  Update: {
+                    "area_id"?: string,"created_at"?: string,"created_by"?: string | null,"id"?: string,"joined_at"?: string | null,"maps_url"?: string | null,"merged_into"?: string | null,"name"?: string,"name_key"?: string,"owner_closed_at"?: string | null,"salon_id"?: string | null,"slug"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "salon_asks_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salon_asks_merged_into_fkey"
+      columns: ["merged_into"]
+isOneToOne: false
+      referencedRelation: "salon_asks"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "salon_asks_salon_id_fkey"
+      columns: ["salon_id"]
+isOneToOne: false
+      referencedRelation: "salons"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"salon_blocks": {
                   Row: {
                     "created_by": string | null,"ends_at": string,"id": string,"reason": string | null,"salon_id": string,"staff_id": string | null,"starts_at": string
@@ -1155,6 +1233,9 @@ isOneToOne: false
 "add_walk_in":
 { Args: { "name": string,"phone"?: string,"salon": string,"service"?: string }; Returns: string
                            },
+"admin_add_ask_note":
+{ Args: { "p_body": string,"p_id": string }; Returns: Json
+                           },
 "admin_add_city":
 { Args: { "p_name": string,"p_reason": string,"p_state": string }; Returns: string
                            },
@@ -1271,6 +1352,9 @@ isOneToOne: false
 "admin_me":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
+"admin_merge_asks":
+{ Args: { "p_keep": string,"p_merge": string }; Returns: Json
+                           },
 "admin_mfa_failed":
 { Args: Record<PropertyKey, never>; Returns: Json
                            },
@@ -1368,6 +1452,12 @@ isOneToOne: false
 "admin_rollback_setting":
 { Args: { "p_history_id": number,"p_reason": string }; Returns: Json
                            },
+"admin_salon_ask":
+{ Args: { "p_id": string }; Returns: Json
+                           },
+"admin_salon_asks":
+{ Args: { "p_limit"?: number,"p_offset"?: number,"p_search"?: string,"p_status"?: string }; Returns: Json
+                           },
 "admin_salon_detail":
 { Args: { "p_salon": string }; Returns: Json
                            },
@@ -1401,6 +1491,9 @@ isOneToOne: false
 { Args: { "p_after": string,"p_limit"?: number,"p_q": string,"p_status": string }; Returns: {
               "area": string,"created_at": string,"id": string,"name": string,"owner_name": string,"owner_phone": string,"slug": string,"status": Database["public"]['Enums']["salon_status"]
             }[]
+                           },
+"admin_set_ask_status":
+{ Args: { "p_id": string,"p_salon"?: string,"p_status": string }; Returns: Json
                            },
 "admin_set_city_active":
 { Args: { "p_active": boolean,"p_city": string,"p_reason": string }; Returns: undefined
@@ -1484,6 +1577,55 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "area": string,"lat": number,"lng": number
             }[]
+                           },
+"ask_add_voice":
+{ Args: { "p_slug": string,"p_whatsapp": boolean }; Returns: Json
+                           },
+"ask_add_voice_web":
+{ Args: { "p_device": string,"p_slug": string }; Returns: Json
+                           },
+"ask_by_slug":
+{ Args: { "p_slug": string }; Returns: {
+              "area_id": string,
+"created_at": string,
+"created_by": string | null,
+"id": string,
+"joined_at": string | null,
+"maps_url": string | null,
+"merged_into": string | null,
+"name": string,
+"name_key": string,
+"owner_closed_at": string | null,
+"salon_id": string | null,
+"slug": string,
+"status": string
+            }
+                          SetofOptions: {
+        from: "*"
+        to: "salon_asks"
+        isOneToOne: true
+        isSetofReturn: false
+      } },
+"ask_count":
+{ Args: { "p_ask": string }; Returns: number
+                           },
+"ask_create":
+{ Args: { "p_area": string,"p_maps": string,"p_name": string,"p_new"?: boolean,"p_whatsapp": boolean }; Returns: Json
+                           },
+"ask_joined_seen":
+{ Args: { "p_slug": string }; Returns: undefined
+                           },
+"ask_name_key":
+{ Args: { "p_name": string }; Returns: string
+                           },
+"ask_owner_opt_out":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"ask_public":
+{ Args: { "p_slug": string }; Returns: Json
+                           },
+"ask_tell_joined":
+{ Args: { "p_ask": string }; Returns: undefined
                            },
 "assign_booking_staff":
 { Args: { "booking": string,"staff": string }; Returns: undefined
@@ -1748,6 +1890,9 @@ isOneToOne: false
 "mfa_locked_at":
 { Args: { "p_admin": string }; Returns: string
                            },
+"my_asks":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "my_favourites":
 { Args: Record<PropertyKey, never>; Returns: {
               "ahead": number,"area": string,"cover_thumb_path": string,"from_price_paise": number,"id": string,"name": string,"queue_open": boolean,"rating": number,"rating_count": number,"slug": string,"today": Json,"type": Database["public"]['Enums']["salon_type"],"wait_minutes": number
@@ -1772,6 +1917,12 @@ isOneToOne: false
 { Args: { "lat": number,"lng": number,"max_km"?: number,"max_rows"?: number,"p_q"?: string }; Returns: {
               "ahead": number,"area": string,"cover_thumb_path": string,"distance_km": number,"from_price_paise": number,"home_based": boolean,"id": string,"name": string,"queue_open": boolean,"rating": number,"rating_count": number,"response_rate": number,"slug": string,"today": Json,"type": Database["public"]['Enums']["salon_type"],"wait_minutes": number
             }[]
+                           },
+"partner_ask_summary":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"partner_claim_ask":
+{ Args: { "p_slug": string }; Returns: Json
                            },
 "pause_bookings":
 { Args: { "salon": string,"until": string }; Returns: undefined

@@ -1,6 +1,6 @@
 /** Where to go after signing in again (A-009): a path on this site only, never another site or a sign-in step (open-redirect guard). */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || next.includes("\\")) return "/";
+  if (!next || !next.startsWith("/") || next.startsWith("//") || [...next].some((c) => c <= " " || c === "\\")) return "/"; // browsers drop tab/CR/LF, so "/<tab>/evil" would become "//evil"
   const path = next.split(/[?#]/)[0]!;
   return path === "/login" || path === "/mfa" ? "/" : next;
 }
