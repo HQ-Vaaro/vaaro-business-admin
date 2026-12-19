@@ -5,7 +5,7 @@ export const detail = {
   ...proofView,
   back: "Back to queue",
   summary: "Application",
-  fields: { type: "Type", area: "Area", address: "Address", chairs: "Chairs", whatsapp: "Salon WhatsApp", submitted: "Submitted", status: "Status", home: "Home-based" },
+  fields: { type: "Type", area: "Area", address: "Address", chairs: "Chairs", whatsapp: "Salon WhatsApp (masked)", submitted: "Submitted", status: "Status", home: "Home-based" },
   yes: "Yes",
   no: "No",
   none: "Not given",
