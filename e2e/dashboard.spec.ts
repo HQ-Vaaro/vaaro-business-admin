@@ -9,7 +9,7 @@ test.skip(!process.env.E2E_STACK, "needs the local Supabase stack: set E2E_STACK
 const cleanups: (() => Promise<unknown>)[] = [];
 test.afterEach(async () => { await Promise.all(cleanups.splice(0).map((c) => c())); });
 
-test("A-011 / ADM-01: the oldest waiting salon heads the review ticket and Review next free opens it; axe clean at 1366x768", async ({ page, context }) => {
+test("A-011 / ADM-01 / PR-28: the oldest waiting salon heads the review ticket and Review next free opens it; axe clean at 1366x768", async ({ page, context }) => {
   const s = await signInAs(context, { role: "super_admin", aal: "aal2" });
   cleanups.push(s.cleanup);
   const salon = await seedSalon({ name: `Dash ${Date.now()}`, hoursAgo: 24 * 30 }); // older than any other waiting salon
@@ -21,7 +21,7 @@ test("A-011 / ADM-01: the oldest waiting salon heads the review ticket and Revie
   await expect(ticket.getByRole("link", { name: new RegExp(salon.name) })).toBeVisible();
   await expect(page.getByRole("region", { name: "Also needs you" })).toBeVisible();
   await expectNoSeriousA11y(page);
-  await ticket.getByRole("link", { name: "Review next free" }).click();
+  await ticket.getByRole("button", { name: "Review next free" }).click(); // PR-28: the database picks the oldest free one
   await expect(page).toHaveURL(new RegExp(`/salons/${salon.id}$`));
 });
 

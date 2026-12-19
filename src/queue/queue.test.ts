@@ -1,13 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import { AdminError } from "../admin-client";
-import { cleanCursor, decisionMode, nextCursor, nextWaiting, typeLabel, waitingLabel } from "./format";
+import { cleanCursor, decisionMode, nextCursor, typeLabel, waitingLabel } from "./format";
 import { errorText, isStale, runWithStepUp } from "./run";
 import { errors } from "../strings/queue";
 
 describe("queue formatting", () => {
   it("ADM-01: waiting shows days and hours", () => {
-    expect(waitingLabel(26)).toBe("1 d 2 h");
-    expect(waitingLabel(5.4)).toBe("5 h");
+    expect(waitingLabel(25)).toBe("1 d 1 h");
+    expect(waitingLabel(8)).toBe("8 h 00 min");
+    expect(waitingLabel(5 + 20 / 60)).toBe("5 h 20 min");
+    expect(waitingLabel(55 / 60)).toBe("55 min");
   });
   it("PR-17: salon types read Men / Women / Unisex", () => {
     expect([typeLabel("barber"), typeLabel("parlour"), typeLabel("unisex")]).toEqual(["Men", "Women", "Unisex"]);
@@ -16,10 +18,6 @@ describe("queue formatting", () => {
     const rows = Array.from({ length: 25 }, (_, i) => ({ submitted_at: `2026-12-1${i % 10}T00:00:00Z` })) as never[];
     expect(nextCursor(rows)).toBe((rows[24] as unknown as { submitted_at: string }).submitted_at);
     expect(nextCursor(rows.slice(0, 24))).toBeNull();
-  });
-  it("next waiting salon skips the one just decided", () => {
-    expect(nextWaiting([{ salon_id: "a" }, { salon_id: "b" }], "a")).toBe("b");
-    expect(nextWaiting([{ salon_id: "a" }], "a")).toBeNull();
   });
   it("a bad cursor is ignored", () => {
     expect(cleanCursor("x'; drop")).toBeNull();
@@ -53,6 +51,11 @@ describe("decisions: step-up and errors", () => {
     expect(errorText(e)).toBe("This application was already reviewed. The page has been reloaded.");
     expect(isStale(e)).toBe(true);
     expect(isStale(new AdminError("bad_input"))).toBe(false);
+  });
+  it("PR-28: losing the lock to another reviewer has its own words and reloads the page", () => {
+    const e = new AdminError("review_locked");
+    expect(errorText(e)).toMatch(/Another reviewer has this salon open/);
+    expect(isStale(e)).toBe(true);
   });
   it("every error code has a plain message (no raw codes)", () => {
     for (const m of Object.values(errors)) expect(m).toMatch(/^[A-Z]/);

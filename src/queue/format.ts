@@ -1,10 +1,11 @@
 import { queue } from "../strings/queue";
 import type { ReviewQueueRow } from "../admin-client";
+import { duration } from "../dashboard/week";
 
 export const PAGE_SIZE = 25; // TE-06: every list is 25 rows
 
-/** Minutes of precision are not needed: "1 d 2 h". */
-export const waitingLabel = queue.waitingFormat;
+/** As drawn on A-011 and A-018: "55 min", "8 h 00 min", "1 d 1 h" (working hours from the database). */
+export const waitingLabel = (hours: number) => duration(hours * 60);
 export const typeLabel = (t: string) => queue.types[t] ?? t;
 
 /** IST for every timestamp shown (Phase 1c constraint). */
@@ -15,10 +16,6 @@ export function formatIst(iso: string | null): string {
 
 /** Keyset cursor for the "Next" link: only when the page came back full. */
 export const nextCursor = (rows: ReviewQueueRow[]): string | null => (rows.length >= PAGE_SIZE ? rows[rows.length - 1]!.submitted_at : null);
-
-/** The first waiting salon that is not the one just decided (rows come oldest first). */
-export const nextWaiting = (rows: Pick<ReviewQueueRow, "salon_id">[], currentId: string): string | null =>
-  rows.find((r) => r.salon_id !== currentId)?.salon_id ?? null;
 
 /** Salon statuses the decision bar offers: pending is decided, a live/paused/approved salon can be suspended. */
 export function decisionMode(status: string): "review" | "suspend" | "unsuspend" | "none" {

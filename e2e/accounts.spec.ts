@@ -118,7 +118,8 @@ test("TE-19: a temporary password must be replaced: short, letters-only and mism
   const check = await createClient(url, anon, { auth: { persistSession: false } }).auth.signInWithPassword({ email: s.email, password: fresh });
   expect(check.error).toBeNull(); // the password really changed
 
-  await page.getByRole("link", { name: "Change password" }).click(); // voluntary change from the top bar
+  await page.getByRole("link", { name: "Preferences" }).click(); // voluntary change from Preferences (sidebar)
+  await page.getByRole("link", { name: "Change password" }).click();
   await expect(page).toHaveURL(/\/change-password$/);
   await expect(page.getByText("You signed in with a temporary password")).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to home" })).toBeVisible();

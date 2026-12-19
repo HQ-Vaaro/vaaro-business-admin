@@ -31,6 +31,7 @@ export const shell = {
     expiredAgain: "Sign in again",
     expiredNote: "After you sign in with your password and a fresh authenticator code, you return to the page you were on.",
   },
+  preferences: "Preferences",
   password: {
     title: "Change your password",
     forced: "You signed in with a temporary password. Choose your own password to continue.",

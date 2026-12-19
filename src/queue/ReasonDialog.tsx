@@ -4,7 +4,7 @@ import { decide } from "../strings/queue";
 
 export type DialogSpec = {
   title: string; body: string; confirm: string;
-  reason?: { hint: string; chips?: string[] }; // present = a reason is required
+  reason?: { hint: string }; // present = a reason is required
   danger?: boolean;
 };
 
@@ -38,13 +38,6 @@ export function ReasonDialog({ spec, onConfirm, onCancel }: { spec: DialogSpec; 
             <textarea id="decision-reason" value={text} onChange={(e) => setText(e.target.value)} maxLength={500} rows={4}
               aria-describedby="decision-hint" aria-invalid={!!error && !text.trim()} required autoFocus />
             <p id="decision-hint" className="muted">{spec.reason.hint}</p>
-            {spec.reason.chips && (
-              <p>
-                {spec.reason.chips.map((c) => (
-                  <button key={c} type="button" className="plain chip" onClick={() => setText(c)}>{c}</button>
-                ))}
-              </p>
-            )}
           </>
         )}
         {error && <p role="alert" className="err">{error}</p>}

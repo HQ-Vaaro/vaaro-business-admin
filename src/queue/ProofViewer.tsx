@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { proofLink } from "../admin-client";
 import { browserClient } from "../supabase/browser";
 import { useStepUp } from "../auth/StepUpDialog";
-import { detail } from "../strings/queue";
+import { proofView as detail } from "../strings/queue";
 import { errorText, runWithStepUp } from "./run";
 
 type Shown = { src: string; pdf: boolean };

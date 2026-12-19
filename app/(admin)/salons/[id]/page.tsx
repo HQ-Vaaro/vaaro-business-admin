@@ -2,27 +2,37 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireCapability } from "../../../../src/auth/session";
 import { serverClient } from "../../../../src/supabase/server";
-import { AdminError, salonDetail } from "../../../../src/admin-client";
+import { AdminError, reviewNextFree, salonDetail } from "../../../../src/admin-client";
 import { SUPABASE_URL } from "../../../../src/supabase/config";
-import { formatIst, typeLabel } from "../../../../src/queue/format";
+import { decisionMode, formatIst, typeLabel } from "../../../../src/queue/format";
 import { DecisionBar } from "../../../../src/queue/DecisionBar";
+import { decide } from "../../../../src/strings/queue";
+import { ReviewPage } from "../../../../src/queue/ReviewPage";
 import { ProofViewer } from "../../../../src/queue/ProofViewer";
-import { detail as t } from "../../../../src/strings/queue";
+import { detail as t } from "../../../../src/strings/salon";
+import { reviewPage as review } from "../../../../src/strings/review";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const rupees = (paise: number) => `₹${(paise / 100).toLocaleString("en-IN")}`;
 
-export default async function SalonDetail({ params }: { params: Promise<{ id: string }> }) {
+export default async function SalonDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ done?: string }> }) {
   await requireCapability(["salon_review"]);
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const d = await salonDetail(await serverClient(), id).catch((e) => { if (e instanceof AdminError && e.code === "not_found") notFound(); throw e; });
+  const c = await serverClient();
+  const d = await salonDetail(c, id).catch((e) => { if (e instanceof AdminError && e.code === "not_found") notFound(); throw e; });
   const { salon: s, owner } = d;
+  if (s.status === "pending" && s.submitted_at) return <ReviewPage c={c} d={d} />; // A-024..A-029
+  const done = (await searchParams).done; // after a decision on the review screen (A-029 / A-028)
+  // rule: PR-28 the next free application is picked by the database; resolved here so this page ships no extra script (TE-06)
+  const next = done === "approved" || done === "rejected" ? await reviewNextFree(c).catch(() => null) : null;
   const cover = d.photos.find((p) => p.kind === "cover");
   return (
     <>
       <p><Link href="/queue">{t.back}</Link></p>
       <h1>{s.name}</h1>
+      {(done === "approved" || done === "rejected") && <p role="status" className="alert ok-alert">{done === "approved" ? review.doneApproved(s.name) : review.doneRejected(s.name)}</p>}
+      {(done === "approved" || done === "rejected") && <p className="btn-pair">{next && <Link className="btn p" href={`/salons/${next}`}>{review.nextFree}</Link>}<Link className="btn" href="/queue">{t.back}</Link></p>}
 
       <section aria-labelledby="sum-h" className="panel">
         <h2 id="sum-h">{t.summary}</h2>
@@ -47,11 +57,8 @@ export default async function SalonDetail({ params }: { params: Promise<{ id: st
       <section aria-labelledby="own-h" className="panel">
         <h2 id="own-h">{t.owner}</h2>
         <p>{owner.name ?? t.none}</p>
-        {owner.phone && (
-          // The owner's own number, shown in full so ops can call the applicant (Q5). Not a customer phone (DA-03).
-          <p>{t.ownerPhone}: <span>{owner.phone}</span>{" "}
-            <a className="btn" href={`tel:${owner.phone.replace(/[^+\d]/g, "")}`} aria-label={t.callLabel(owner.name ?? s.name)}>{t.call}</a></p>
-        )}
+        {/* rule: DA-03 / DA-19 the full number is shown, logged, only on the approval page; here it stays masked */}
+        {d.owner_phone_masked && <p>{t.ownerPhone}: <span>{d.owner_phone_masked}</span></p>}
       </section>
 
       <section aria-labelledby="ph-h" className="panel">
@@ -90,7 +97,14 @@ export default async function SalonDetail({ params }: { params: Promise<{ id: st
         <ul>{d.hours.map((h) => <li key={h.weekday}>{t.days[h.weekday]}: {h.opens.slice(0, 5)} to {h.closes.slice(0, 5)}</li>)}</ul>
       </section>
 
-      <DecisionBar salonId={s.id} status={s.status} />
+      <DecisionBar salonId={s.id} mode={decisionMode(s.status)} x={{
+        title: decide.title, button: { suspend: decide.suspend, unsuspend: decide.unsuspend },
+        done: { suspend: decide.doneSuspended, unsuspend: decide.doneUnsuspended },
+        specs: {
+          suspend: { title: decide.suspendTitle, body: decide.suspendBody, confirm: decide.suspendConfirm, reason: { hint: decide.internalHint }, danger: true },
+          unsuspend: { title: decide.unsuspendTitle, body: decide.unsuspendBody, confirm: decide.unsuspendConfirm, reason: { hint: decide.internalHint } },
+        },
+      }} />
     </>
   );
 }
