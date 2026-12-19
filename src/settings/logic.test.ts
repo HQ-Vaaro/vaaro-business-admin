@@ -40,6 +40,7 @@ describe("display", () => {
     expect(areaOf("fee_amount_paise")).toBe("Shadow fee (analysis only)");
     expect(areaOf("something_new")).toBe("Other");
     expect(areaOf("new_customer_days")).toBe("Booking"); // rule: BK-29 new customer tag (migration 121)
+    expect(areaOf("max_proposals_per_booking")).toBe("Booking"); // rule: BK-30 salon proposes a new time (migration 123)
     const g = groupRows([row({ key: "otp_ip_limit" }), row({ key: "late_grace_minutes" })]);
     expect(g.map(([n]) => n)).toEqual(["Booking", "OTP and sign-in"]);
   });
