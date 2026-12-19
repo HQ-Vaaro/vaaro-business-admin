@@ -133,6 +133,10 @@ test("TE-19: sign in with email and password, then the authenticator code opens 
   await page.getByLabel("Authenticator code").fill(totp(secret));
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await expect(page.getByRole("navigation", { name: "Main" })).toBeVisible();
+  // TE-19 hosting check: the session cookies are Secure and SameSite=Lax (localhost counts as a secure origin)
+  const session = (await context.cookies()).filter((c) => /^sb-.+-auth-token/.test(c.name));
+  expect(session.length).toBeGreaterThan(0);
+  for (const c of session) expect({ name: c.name, secure: c.secure, sameSite: c.sameSite }).toEqual({ name: c.name, secure: true, sameSite: "Lax" });
 });
 
 test("TE-19: a wrong password and an unknown email give the same generic message", async ({ page, context }) => {
