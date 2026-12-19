@@ -12,7 +12,7 @@ export function areaOf(key: string): (typeof areas)[number] {
   if (/^fee_/.test(key)) return "Shadow fee (analysis only)";
   if (/^(admin_|approval_)/.test(key)) return "Admin security";
   if (/^queue_/.test(key)) return "Queue";
-  if (/^(late_|request_|reminder_|cancel_|no_show_|booking_|reverify_)/.test(key)) return "Booking";
+  if (/^(late_|request_|reminder_|cancel_|no_show_|booking_|reverify_|new_customer_|max_proposals_)/.test(key)) return "Booking";
   return "Other";
 }
 

@@ -91,6 +91,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"admin_saved_views": {
+                  Row: {
+                    "admin_id": string,"created_at": string,"filters": NonNullable<Json>,"id": string,"name": string,"page": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "admin_id": string,"created_at"?: string,"filters": NonNullable<Json>,"id"?: string,"name": string,"page": string
+                  }
+                  Update: {
+                    "admin_id"?: string,"created_at"?: string,"filters"?: NonNullable<Json>,"id"?: string,"name"?: string,"page"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_saved_views_admin_id_fkey"
+      columns: ["admin_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"appeals": {
                   Row: {
                     "blocked_by": string | null,"decided_at": string | null,"decided_by": string | null,"decision_reason": string | null,"id": string,"kind": string,"logged_by": string | null,"note": string,"received_at": string,"status": string,"subject_id": string
@@ -189,6 +209,56 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"booking_proposals": {
+                  Row: {
+                    "answered_at": string | null,"booking_id": string,"created_at": string,"created_by": string | null,"expires_at": string,"from_staff_id": string | null,"from_start": string,"id": string,"proposed_end": string,"proposed_start": string,"reason": string,"staff_id": string | null,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answered_at"?: string | null,"booking_id": string,"created_at"?: string,"created_by"?: string | null,"expires_at": string,"from_staff_id"?: string | null,"from_start": string,"id"?: string,"proposed_end": string,"proposed_start": string,"reason": string,"staff_id"?: string | null,"status"?: string
+                  }
+                  Update: {
+                    "answered_at"?: string | null,"booking_id"?: string,"created_at"?: string,"created_by"?: string | null,"expires_at"?: string,"from_staff_id"?: string | null,"from_start"?: string,"id"?: string,"proposed_end"?: string,"proposed_start"?: string,"reason"?: string,"staff_id"?: string | null,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "booking_proposals_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "bookings"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_proposals_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "my_bookings_v"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_proposals_booking_id_fkey"
+      columns: ["booking_id"]
+isOneToOne: false
+      referencedRelation: "salon_bookings_v"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_proposals_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_proposals_from_staff_id_fkey"
+      columns: ["from_staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "booking_proposals_staff_id_fkey"
+      columns: ["staff_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"booking_services": {
                   Row: {
                     "booking_id": string,"duration_min": number,"name": string,"price_paise": number,"service_id": string
@@ -229,14 +299,16 @@ isOneToOne: false
                   ]
                 },"bookings": {
                   Row: {
-                    "accepted_at": string | null,"code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number,"booking_message_vars": Json | null,"booking_needs_attention": boolean | null
+                    "accepted_at": string | null,"code": string,"created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"entry": string | null,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null,"visit_code_attempts": number,"booking_message_vars": Json | null,"booking_needs_attention": boolean | null,"booking_staff_order": {
+              "name": string,"staff_id": string
+            } | null
                   }
-                  ComputedFields: "booking_message_vars" | "booking_needs_attention"
+                  ComputedFields: "booking_message_vars" | "booking_needs_attention" | "booking_staff_order"
                   Insert: {
-                    "accepted_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id": string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
+                    "accepted_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id": string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
                   }
                   Update: {
-                    "accepted_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
+                    "accepted_at"?: string | null,"code"?: string,"created_at"?: string,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: string | null,"entry"?: string | null,"id"?: string,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string,"source"?: Database["public"]['Enums']["booking_source"],"staff_id"?: string | null,"started_at"?: string | null,"status"?: Database["public"]['Enums']["booking_status"],"updated_at"?: string,"visit_code"?: string | null,"visit_code_attempts"?: number
                   }
                   Relationships: [
                     {
@@ -619,6 +691,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"reject_reasons": {
+                  Row: {
+                    "area": string,"code": string,"en": string,"gu": string,"hi": string,"label": string,"sort": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "area": string,"code": string,"en": string,"gu": string,"hi": string,"label": string,"sort": number
+                  }
+                  Update: {
+                    "area"?: string,"code"?: string,"en"?: string,"gu"?: string,"hi"?: string,"label"?: string,"sort"?: number
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"review_locks": {
                   Row: {
                     "admin_id": string,"opened_at": string,"salon_id": string
@@ -639,6 +725,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     },{
       foreignKeyName: "review_locks_salon_id_fkey"
+      columns: ["salon_id"]
+isOneToOne: true
+      referencedRelation: "salons"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"review_notes": {
+                  Row: {
+                    "author_id": string | null,"note": string,"salon_id": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "author_id"?: string | null,"note": string,"salon_id": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "author_id"?: string | null,"note"?: string,"salon_id"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "review_notes_author_id_fkey"
+      columns: ["author_id"]
+isOneToOne: false
+      referencedRelation: "profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "review_notes_salon_id_fkey"
       columns: ["salon_id"]
 isOneToOne: true
       referencedRelation: "salons"
@@ -976,7 +1088,7 @@ isOneToOne: false
           Views: {
             "my_bookings_v": {
                   Row: {
-                    "accepted_at": string | null,"business_phone": string | null,"can_cancel": boolean | null,"can_rate": boolean | null,"created_at": string,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"rating_stars": number | null,"salon_area": string | null,"salon_id": string,"salon_name": string | null,"salon_slug": string | null,"service_names": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"],"suggested_start": string | null,"visit_code": string | null
+                    "accepted_at": string | null,"business_phone": string | null,"can_cancel": boolean | null,"can_rate": boolean | null,"created_at": string,"decline_reason": string | null,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"proposal_expires_at": string | null,"proposal_id": string | null,"proposal_reason": string | null,"proposed_end": string | null,"proposed_staff_name": string | null,"proposed_start": string | null,"rating_stars": number | null,"salon_area": string | null,"salon_id": string,"salon_name": string | null,"salon_slug": string | null,"service_names": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"status": Database["public"]['Enums']["booking_status"],"suggested_start": string | null,"visit_code": string | null
                   }
                   ComputedFields: never
                   Relationships: [
@@ -990,16 +1102,10 @@ isOneToOne: false
                   ]
                 },"salon_bookings_v": {
                   Row: {
-                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"id": string,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null
+                    "created_at": string,"customer_id": string | null,"customer_name": string | null,"customer_phone": string | null,"first_at_salon": boolean | null,"id": string,"new_to_vaaro": boolean | null,"on_my_way_at": string | null,"price_paise": number | null,"salon_id": string,"service_id": string | null,"slot_end": string | null,"slot_start": string,"source": Database["public"]['Enums']["booking_source"],"staff_id": string | null,"started_at": string | null,"status": Database["public"]['Enums']["booking_status"],"updated_at": string,"visit_code": string | null
                   }
                   ComputedFields: never
-                  Insert: {
-                           "created_at"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: never,"id"?: string | null,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string | null,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"source"?: Database["public"]['Enums']["booking_source"] | null,"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"] | null,"updated_at"?: string | null,"visit_code"?: never
-                         }
-                        Update: {
-                           "created_at"?: string | null,"customer_id"?: string | null,"customer_name"?: string | null,"customer_phone"?: never,"id"?: string | null,"on_my_way_at"?: string | null,"price_paise"?: number | null,"salon_id"?: string | null,"service_id"?: string | null,"slot_end"?: string | null,"slot_start"?: string | null,"source"?: Database["public"]['Enums']["booking_source"] | null,"staff_id"?: string | null,"status"?: Database["public"]['Enums']["booking_status"] | null,"updated_at"?: string | null,"visit_code"?: never
-                         }
-                        Relationships: [
+                  Relationships: [
                     {
       foreignKeyName: "bookings_customer_id_fkey"
       columns: ["customer_id"]
@@ -1201,6 +1307,11 @@ isOneToOne: false
 "admin_recovery_codes_left":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
+"admin_reject_reasons":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "area": string,"code": string,"en": string,"gu": string,"hi": string,"label": string
+            }[]
+                           },
 "admin_report_by_area":
 { Args: { "p_city"?: string,"p_days"?: number }; Returns: {
               "area": string,"bookings": number,"done": number,"no_show": number
@@ -1225,19 +1336,17 @@ isOneToOne: false
 "admin_reset_password":
 { Args: { "reason": string,"target": string }; Returns: undefined
                            },
-"admin_reveal_phone":
-{ Args: { "p_reason": string,"p_target": string }; Returns: string
-                           },
-"admin_reject_reasons":
-{ Args: Record<PropertyKey, never>; Returns: {
-              "area": string,"code": string,"en": string,"gu": string,"hi": string,"label": string
-            }[]
-                           },
 "admin_reveal_owner_phone":
 { Args: { "p_salon": string }; Returns: string
                            },
+"admin_reveal_phone":
+{ Args: { "p_reason": string,"p_target": string }; Returns: string
+                           },
 "admin_review_next_free":
 { Args: Record<PropertyKey, never>; Returns: string
+                           },
+"admin_review_note":
+{ Args: { "p_note": string,"p_salon": string }; Returns: Json
                            },
 "admin_review_open":
 { Args: { "p_salon": string }; Returns: Json
@@ -1249,9 +1358,6 @@ isOneToOne: false
                            },
 "admin_review_salon":
 { Args: { "approve": boolean,"reason"?: string,"reason_codes"?: (string)[],"salon": string }; Returns: undefined
-                           },
-"admin_review_note":
-{ Args: { "p_note": string,"p_salon": string }; Returns: Json
                            },
 "admin_review_take_over":
 { Args: { "p_reason": string,"p_salon": string }; Returns: undefined
@@ -1328,6 +1434,9 @@ isOneToOne: false
 "admin_unsuspend_salon":
 { Args: { "p_reason": string,"p_salon": string }; Returns: undefined
                            },
+"answer_proposal":
+{ Args: { "p_accept": boolean,"p_proposal": string }; Returns: string
+                           },
 "answer_suggestion":
 { Args: { "accept": boolean,"booking": string }; Returns: string
                            },
@@ -1400,6 +1509,9 @@ isOneToOne: false
 "booking_customer_label":
 { Args: { "p_name": string }; Returns: string
                            },
+"booking_customer_newness":
+{ Args: { "booking_id": string }; Returns: Record<string, unknown>
+                           },
 "booking_customer_phone":
 { Args: { "booking_id": string }; Returns: string
                            },
@@ -1412,11 +1524,19 @@ isOneToOne: false
 "booking_on_my_way":
 { Args: { "booking": string }; Returns: string
                            },
+"booking_pending_proposal":
+{ Args: { "p_booking": string }; Returns: Record<string, unknown>
+                           },
 "booking_salon_address":
 { Args: { "booking": string }; Returns: string
                            },
 "booking_salon_info":
 { Args: { "salon": string }; Returns: Json
+                           },
+"booking_staff_order":
+{ Args: { "b": Omit<Database["public"]['Tables']["bookings"]['Row'], Database["public"]['Tables']["bookings"]['ComputedFields']> }; Returns: {
+              "name": string,"staff_id": string
+            }[]
                            },
 "booking_visit_code":
 { Args: { "booking_id": string }; Returns: string
@@ -1426,6 +1546,9 @@ isOneToOne: false
                            },
 "call_queue_entry":
 { Args: { "entry": string }; Returns: string
+                           },
+"can_change_booking":
+{ Args: { "p_salon": string }; Returns: boolean
                            },
 "can_run_calendar":
 { Args: { "salon": string }; Returns: boolean
@@ -1515,6 +1638,9 @@ isOneToOne: false
                            },
 "edit_services":
 { Args: { "p_items": Json,"p_salon": string }; Returns: undefined
+                           },
+"expire_booking_proposals":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "expire_requests":
 { Args: Record<PropertyKey, never>; Returns: number
@@ -1700,6 +1826,9 @@ isOneToOne: false
 "register_salon":
 { Args: { "address": Json,"geo": unknown,"home_based": boolean,"name": string,"p_business_phone"?: string,"type": Database["public"]['Enums']["salon_type"],"whatsapp": string }; Returns: string
                            },
+"reject_reason_text":
+{ Args: { "p_codes": (string)[],"p_lang": string }; Returns: string
+                           },
 "remove_queue_entry":
 { Args: { "entry": string }; Returns: string
                            },
@@ -1784,11 +1913,17 @@ isOneToOne: false
 "salon_cancel_booking":
 { Args: { "p_booking": string,"p_reason": string }; Returns: Json
                            },
+"salon_customers_told":
+{ Args: { "p_salon": string }; Returns: number
+                           },
 "salon_day":
 { Args: { "ts": string }; Returns: string
                            },
 "salon_day_inputs":
 { Args: { "day": string,"p_ignore"?: string,"salon": string }; Returns: Json
+                           },
+"salon_decline_booking":
+{ Args: { "p_booking": string,"p_reason": string }; Returns: string
                            },
 "salon_geo":
 { Args: { "salon": string }; Returns: unknown
@@ -1796,8 +1931,17 @@ isOneToOne: false
 "salon_in_onboarding":
 { Args: { "object_name": string }; Returns: boolean
                            },
+"salon_manage_summary":
+{ Args: { "p_salon": string }; Returns: Json
+                           },
 "salon_open_now":
 { Args: { "at"?: string,"salon": string }; Returns: boolean
+                           },
+"salon_proposal_slots":
+{ Args: { "p_booking": string,"p_day": string,"p_staff": string }; Returns: Json
+                           },
+"salon_propose_time":
+{ Args: { "p_booking": string,"p_reason": string,"p_staff": string,"p_start": string }; Returns: Json
                            },
 "salon_public":
 { Args: { "slug": string }; Returns: Json
@@ -1825,6 +1969,9 @@ isOneToOne: false
 { Args: { "salon": string }; Returns: {
               "ahead": number,"wait_minutes": number
             }[]
+                           },
+"salon_withdraw_proposal":
+{ Args: { "p_proposal": string }; Returns: string
                            },
 "save_hours":
 { Args: { "breaks": Json,"chairs": number,"hours": Json,"salon": string }; Returns: undefined
@@ -1866,6 +2013,9 @@ isOneToOne: false
                            },
 "slot_fits":
 { Args: { "p_end": string,"p_except"?: string,"p_salon": string,"p_start": string }; Returns: boolean
+                           },
+"staff_slot_state":
+{ Args: { "p_end": string,"p_except": string,"p_staff": string,"p_start": string }; Returns: Record<string, unknown>
                            },
 "stepup_until":
 { Args: Record<PropertyKey, never>; Returns: string
