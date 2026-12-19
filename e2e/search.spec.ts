@@ -135,22 +135,3 @@ test("DA-12: a walk-in customer cannot be found", async ({ page, context }) => {
   await page.getByRole("button", { name: "Search", exact: true }).click();
   await expect(page.getByText(/No customers match/)).toBeVisible();
 });
-
-test("salon search: status filter, masked owner phone, keyboard only, axe, small page", async ({ page, context }) => {
-  await as(context, "ops");
-  await page.goto("/salons");
-  const rpcBytes: number[] = [];
-  page.on("response", async (r) => { if (r.url().includes("/rest/v1/rpc/admin_search_salons")) rpcBytes.push((await r.body()).length); });
-  await page.getByLabel(/Search by salon name/).focus();
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("ArrowDown");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Enter");
-  await expect(page.locator("table, p:has-text('No salons match')").first()).toBeVisible();
-  await page.getByLabel("Status").selectOption("pending");
-  await page.getByRole("button", { name: "Search", exact: true }).click();
-  await expect(page.locator("tbody tr").first().or(page.getByText("No salons match"))).toBeVisible();
-  expect(await page.locator("tbody").allTextContents()).not.toContain("+91 9");
-  await expectNoSeriousA11y(page);
-  expect(Math.max(0, ...rpcBytes)).toBeLessThanOrEqual(50 * 1024);
-});

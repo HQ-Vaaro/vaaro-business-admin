@@ -1371,6 +1371,11 @@ isOneToOne: false
 "admin_salon_detail":
 { Args: { "p_salon": string }; Returns: Json
                            },
+"admin_salons_list":
+{ Args: { "p_after_id"?: string,"p_after_name"?: string,"p_area"?: string,"p_limit"?: number,"p_q"?: string,"p_tab"?: string,"p_type"?: string }; Returns: {
+              "area": string,"bookings_28d": number,"flagged": boolean,"id": string,"last_active": string,"name": string,"owner_name": string,"rating": number,"rating_count": number,"slug": string,"status": Database["public"]['Enums']["salon_status"],"today": number,"type": string
+            }[]
+                           },
 "admin_saved_view_delete":
 { Args: { "p_id": string }; Returns: undefined
                            },
@@ -1421,7 +1426,7 @@ isOneToOne: false
 { Args: { "p_salon": string }; Returns: Json
                            },
 "admin_suspend_salon":
-{ Args: { "p_reason": string,"p_salon": string }; Returns: undefined
+{ Args: { "p_code"?: string,"p_reason": string,"p_salon": string }; Returns: undefined
                            },
 "admin_sync_areas":
 { Args: { "p_reason": string }; Returns: number

@@ -26,23 +26,11 @@ export const proofView = {
   proofFallback: "This file cannot be shown here.",
 };
 
-export const decide = {
-  title: "Decision",
-  suspend: "Suspend",
-  unsuspend: "Unsuspend",
+export const decide = { // ReasonDialog (Reinstate on A-040 uses it too)
   cancel: "Cancel",
-  suspendTitle: "Suspend this salon",
-  suspendBody: "The salon disappears from booking pages. Customers with bookings are told once; the bookings stay.",
-  suspendConfirm: "Suspend salon",
-  unsuspendTitle: "Unsuspend this salon",
-  unsuspendBody: "The salon returns to the state it was in before the suspension.",
-  unsuspendConfirm: "Unsuspend salon",
   reasonLabel: "Reason",
-  internalHint: "The reason is saved in the audit log.",
   reasonRequired: "A reason is required.",
   working: "Working…",
-  doneSuspended: "Suspended.",
-  doneUnsuspended: "Unsuspended.",
   alreadyReviewed: "This application was already reviewed. The page has been reloaded.",
 };
 
