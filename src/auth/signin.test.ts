@@ -5,7 +5,7 @@ import { checkCode } from "./totp";
 describe("A-009 return to the page you were on (TE-19)", () => {
   it("keeps a same-site path with its query", () => expect(safeNext("/bookings?status=requested")).toBe("/bookings?status=requested"));
   it("refuses other sites, protocol-relative and backslash tricks", () => {
-    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "javascript:alert(1)", "", null, undefined]) expect(safeNext(bad)).toBe("/");
+    for (const bad of ["https://evil.example", "//evil.example", "/\\evil.example", "/\t/evil.example", "/\n/evil.example", "/\r/evil.example", "/ /evil.example", "javascript:alert(1)", "", null, undefined]) expect(safeNext(bad)).toBe("/");
   });
   it("never sends back to a sign-in step", () => {
     for (const p of ["/login", "/login?expired=1", "/mfa"]) expect(safeNext(p)).toBe("/");
