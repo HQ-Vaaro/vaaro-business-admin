@@ -454,8 +454,8 @@ dialog.dlg > .fine, dialog.dlg > .err { margin: 12px 20px 0; display: flex; gap:
 .reasons label span:nth-child(2) { flex: 1; }
 .ok-alert { background: var(--green-t); border-color: #B7DCC6; color: var(--green-ink); }
 /* A-028 language preview and A-024 reviewers' note */
-.seg label { height: 30px; padding: 0 12px; border-radius: var(--r-pill); display: inline-flex; align-items: center; cursor: pointer; }
-.seg label input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { position: relative; height: 30px; padding: 0 12px; border-radius: var(--r-pill); display: inline-flex; align-items: center; cursor: pointer; }
+.seg label input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; } /* the whole pill is the radio */
 .seg label:has(input:checked) { background: #fff; font-weight: 600; box-shadow: 0 0 0 1px var(--line); }
 .seg label:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
 .wa-prev { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }

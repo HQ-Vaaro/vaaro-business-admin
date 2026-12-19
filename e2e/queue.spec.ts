@@ -210,6 +210,7 @@ test("A-024 / PR-28: a note for the other reviewer is stored with its author; Mi
 
 test("A-018: a saved view is private, shows in the sidebar and opens its filters; it can be deleted", async ({ page, context }) => {
   const name = `Overdue ${uniq()}`;
+  await salon({ name: `V${uniq()}`, hoursAgo: 3995 }); // a waiting salon, so the list (not the empty state) shows
   await as(context, "ops");
   await page.goto("/queue");
   await page.getByRole("button", { name: /^Overdue \(\d+\)$/ }).click();
