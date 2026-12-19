@@ -91,7 +91,7 @@ The service role key is read in Project Settings, API, and never leaves the dash
 
 1. In Vercel choose Add New, Project, import `HQ-Vaaro/vaaro-business-admin`. Framework: Next.js (detected). **Root Directory: leave empty (repository root).** Do not turn on "Include source files outside of the Root Directory". Production branch: `main`; every other branch gets a preview address.
 2. Environment variables, **only these two public values**: `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY`. **No service role key and no other secret here.**
-3. Set them for **Preview** (staging Supabase values) and **Production** (production values) separately. Production address: `admin.vaaro.in`.
+3. Set them for **Preview** (staging Supabase values) and **Production** (production values) separately. Production address: `admin.vaaro.app`.
 4. Optional extra gate (Cloudflare Access): not set up for the pilot unless you decide otherwise.
 
 ## 8. Checks after setup (run on staging, record the result)

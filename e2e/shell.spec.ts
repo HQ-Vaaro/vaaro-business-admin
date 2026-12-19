@@ -42,6 +42,8 @@ test.describe("AUTH-09: password user + TOTP", () => {
     await expect(page.getByLabel("Authenticator code")).toHaveAttribute("aria-invalid", "true");
     await expectNoSeriousA11y(page);
     await expect(page).toHaveURL(/\/mfa$/);
+    // a code made in the last seconds of its 30 s window can expire before the server checks it
+    if (Date.now() % 30_000 > 25_000) await page.waitForTimeout(30_000 - (Date.now() % 30_000) + 200);
     await page.getByLabel("Authenticator code").fill(totp(s.secret));
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
     await expect(page).toHaveURL(/\/$/);
