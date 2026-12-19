@@ -17,6 +17,7 @@ export const NAV: NavItem[] = [
   { group: "Overview", href: "/", label: "Dashboard", anyOf: [], icon: "grid" },
   { group: "Overview", href: "/reports", label: "Reports", anyOf: ANY_ADMIN, icon: "chart" },
   { group: "Review and trust", href: "/queue", label: shell.nav.review, anyOf: ["salon_review"], icon: "inbox" },
+  { group: "Review and trust", href: "/salon-requests", label: "Salon requests", anyOf: ["salon_requests"], icon: "heart" }, // rule: PR-32 super_admin and ops
   { group: "Review and trust", href: "/ratings", label: ratings.nav, anyOf: ["rating_moderation"], icon: "star" },
   { group: "Marketplace", href: "/salons", label: shell.nav.salons, anyOf: ["salon_search", "salon_review"], icon: "building" },
   { group: "Marketplace", href: "/customers", label: shell.nav.customers, anyOf: ["customer_lookup"], icon: "users" },

@@ -153,3 +153,49 @@ test("M5 salons", async ({ browser }) => {
   await pair(page, "A-040", "suspended");
   await ctx.close();
 });
+
+test("Salon requests (PR-32)", async ({ browser }) => {
+  test.setTimeout(600_000);
+  const { randomUUID } = await import("node:crypto");
+  const { service } = await import("./support/salons");
+  const { db } = service();
+  const ctx = await browser.newContext();
+  const s = await signInAs(ctx, { role: "super_admin", aal: "aal2" });
+  cleanups.push(s.cleanup);
+  const page = await ctx.newPage();
+  if ((await db.from("salon_asks").select("id", { count: "exact", head: true })).count === 0) { // A-129 only on a stack with no requests
+    await page.goto("/salon-requests", { waitUntil: "networkidle" });
+    await pair(page, "A-129", "requests-empty");
+  }
+  // the design's sample (A-128): two possible duplicates on Kalavad Road, the others in their own areas
+  const area = (await db.from("areas").insert({ name: "Kalavad Road" }).select("id").single()).data!.id as string;
+  cleanups.push(async () => { await db.from("salon_asks").delete().eq("area_id", area); await db.from("areas").delete().eq("id", area); });
+  const seed = async (name: string, people: number, status = "new", daysAgo = people) => {
+    const id = randomUUID();
+    const key = name.replace(/&/g, " and ").toLowerCase().replace(/[\s\p{P}]+/gu, " ").trim();
+    await db.from("salon_asks").insert({ id, slug: `${key.replace(/ /g, "-")}-kalavad-road`, name, name_key: key, area_id: area, status });
+    await db.from("salon_ask_voices").insert(Array.from({ length: people }, (_, i) => ({ ask_id: id, voter_key: `d:${randomUUID()}`, created_at: new Date(Date.now() - (daysAgo - i) * 86_400_000).toISOString() })));
+    return id;
+  };
+  const trims = await seed("Trims and Tales Unisex", 12, "new", 11);
+  await seed("Trims and Tales", 3);
+  await seed("Gents Cut Studio", 9, "contacted");
+  await seed("Glow Lounge", 7, "onboarding");
+  await page.goto("/salon-requests", { waitUntil: "networkidle" });
+  await pair(page, "A-128", "requests-list");
+  await page.goto(`/salon-requests/${trims}`, { waitUntil: "networkidle" });
+  await pair(page, "A-130", "request-detail");
+  await page.getByRole("button", { name: "Review the merge" }).click();
+  await page.getByRole("dialog").waitFor();
+  await pair(page, "A-132", "request-merge");
+  await page.keyboard.press("Escape");
+  const { seedSalon, removeSalon } = await import("./support/salons");
+  const salon = await seedSalon({ name: "Hair Lounge" });
+  cleanups.push(() => removeSalon(salon));
+  const hair = await seed("Hair Lounge", 8, "new", 13);
+  await db.from("salon_ask_notes").insert({ ask_id: hair, body: "Owner agreed, sent the profile on 16 Dec" });
+  await db.from("salon_asks").update({ status: "joined", salon_id: salon.id, joined_at: new Date().toISOString() }).eq("id", hair);
+  await page.goto(`/salon-requests/${hair}`, { waitUntil: "networkidle" });
+  await pair(page, "A-131", "request-joined");
+  await ctx.close();
+});

@@ -1,0 +1,33 @@
+/* Salon requests (PR-32, A-128..A-132), approved Admin v2 design. Tokens come from app/globals.css; list bar and search reuse salons.css. */
+.ak-count { margin-left: auto; }
+.ak-empty .ak-ic { width: 48px; height: 48px; border-radius: var(--r-ctl); background: var(--chip); display: inline-flex; align-items: center; justify-content: center; }
+.ak-pager { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px; border-top: 1px solid var(--line); }
+.ak-pg { min-width: 32px; height: 32px; border-radius: var(--r-ctl); background: var(--ink); color: #fff; display: inline-flex; align-items: center; justify-content: center; font-weight: 600; font-size: 13px; }
+.qtable th[aria-sort] svg { vertical-align: -2px; margin-left: 4px; }
+.qtable td .chip + .chip { margin-left: 6px; }
+
+.ak-cols { display: grid; grid-template-columns: 1fr 372px; gap: 16px; align-items: start; }
+.ak-dup { display: flex; align-items: flex-start; gap: 10px; }
+.ak-dup > div { flex: 1; }
+.ak-dup button { flex: none; }
+.ak .alert .btn-pair { margin-top: 10px; }
+.ak-chart { width: 100%; border: 0; background: transparent; table-layout: fixed; }
+.ak-chart tbody { display: flex; align-items: flex-end; gap: 8px; height: 110px; }
+.ak-chart tr { flex: 1; display: flex; flex-direction: column-reverse; align-items: stretch; text-align: center; }
+.ak-chart th, .ak-chart td { border: 0; padding: 0; background: transparent; height: auto; font-weight: 400; color: var(--ink2); font-size: 12px; }
+.ak-chart th { padding-top: 8px; }
+.ak-chart td { display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; }
+.ak-bar { display: block; background: var(--ink); border-radius: 3px 3px 0 0; }
+.ak-n { font-size: 12px; }
+.ak-notes { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; font-size: 13px; }
+.ak-notes p { margin: 0 0 2px; line-height: 1.5; }
+.ak-note .field { margin-top: 4px; font-weight: 600; font-size: 13px; }
+.ak-radios { display: flex; flex-direction: column; gap: 10px; }
+.ak-radios label { display: flex; align-items: center; gap: 10px; margin: 0; font-weight: 400; font-size: 13px; cursor: pointer; }
+.ak-radios input { margin: 0; flex: none; }
+.ak-pick { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.ak-link { word-break: break-all; }
+.ak-done { color: var(--green-ink); }
+.ak-merge { grid-template-columns: 130px 1fr; background: var(--cream); border: 1px solid var(--line); border-radius: var(--r-ctl); padding: 4px 14px; }
+.ak-merge dt, .ak-merge dd { border: 0; }
+@media (max-width: 1200px) { .ak-cols { grid-template-columns: 1fr; } }
