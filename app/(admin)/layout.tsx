@@ -22,7 +22,7 @@ export default async function AdminLayout({ children }: { children: ReactNode })
   const name = me.name ?? "Admin";
   // rule: PR-29 the bell and the nav badges count only what waits on this admin's role; a failed read shows no count, never a guess
   const counts = await bell(await serverClient()).catch(() => null);
-  const BADGE: Record<string, string> = { salon_review: "/queue", flagged_ratings: "/ratings", templates: "/templates" };
+  const BADGE: Record<string, string> = { salon_review: "/queue", flagged_ratings: "/ratings", templates: "/templates", salon_requests: "/salon-requests" }; // salon_requests = New + Opt-out to confirm (migration 127)
   const badge = (href: string) => { const n = counts?.items.find((i) => BADGE[i.kind] === href)?.count; return n ? String(n) : undefined; };
   const views = me.capabilities.includes("salon_review") ? await savedViews(await serverClient(), "queue").catch(() => []) : [];
   const sub = (href: string) => href === "/queue" && views.length ? views.map((v) => ({ href: `/queue?${new URLSearchParams(v.filters)}`, label: v.name })) : undefined;

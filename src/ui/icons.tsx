@@ -29,6 +29,7 @@ const P = {
   repeat: "M4 12V10a3 3 0 0 1 3-3h12M16 4l3 3-3 3M20 12v2a3 3 0 0 1-3 3H5M8 20l-3-3 3-3",
   ban: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM5.6 5.600l12.8 12.8",
   pause: "M8 5v14M16 5v14",
+  heart: "M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z",
   edit: "M4 20h4L19.5 8.500a2.1 2.1 0 0 0-3-3L5 17zM14.5 7.500l3 3",
   clock: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 7v5.5l3.5 2",
   lock: "M6 11h12a1 1 0 0 1 1 1v7.500a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V12a1 1 0 0 1 1-1zM8 11V8a4 4 0 0 1 8 0v3",
@@ -56,10 +57,12 @@ const P = {
 export type IconName = keyof typeof P;
 
 /** Decorative icon (aria-hidden): the text beside it carries the meaning (WCAG 1.4.1). */
-// className only when set: an undefined prop is still written into every page's payload (TE-06 document budget)
+// Fill, stroke, caps and the 1.75 width come from the .ic rule in globals.css, so each icon carries only its size and path:
+// every page repeats ~30 icons in both its HTML and its payload (TE-06 document budget).
 export function Icon({ name, size = 18, sw = 1.75, className }: { name: IconName; size?: number; sw?: number; className?: string }) {
   return (
-    <svg {...(className ? { className } : {})} width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+    <svg className={className ? `ic ${className}` : "ic"} width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" focusable="false"
+      {...(sw !== 1.75 ? { strokeWidth: sw } : {})}>
       <path d={P[name]} />
     </svg>
   );
