@@ -1,2 +1,0 @@
-allowBuilds:
-  esbuild: true # the Amplify Next.js adapter runs esbuild

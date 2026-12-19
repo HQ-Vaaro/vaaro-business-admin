@@ -12,8 +12,11 @@ WORK="$(mktemp -d)"; trap 'rm -rf "$WORK"' EXIT
 export AWS_PROFILE=vaaro AWS_REGION=ap-south-1 AWS_DEFAULT_REGION=ap-south-1 CI=true
 rsync -a --exclude node_modules --exclude .next --exclude .amplify --exclude .git "$ROOT/" "$WORK/"
 cd "$WORK"
-printf 'nodeLinker: hoisted\n' >> pnpm-workspace.yaml
+# Only in this scratch copy (the repo's package.json, lockfile and pnpm settings stay untouched): flat node_modules,
+# esbuild's install script allowed, and the Amplify Next.js adapter added.
+printf 'nodeLinker: hoisted\nallowBuilds:\n  esbuild: true\n' > pnpm-workspace.yaml
 git init -q # the `prepare` script runs `git config core.hooksPath`, which needs a repository
 pnpm install --frozen-lockfile
+pnpm add -D @aws-amplifygen3/adapter-nextjs@1.1.0
 pnpm exec adapter-nextjs
 aws amplifygen3 deploy --prebuilt --env "$ENVIRONMENT"
