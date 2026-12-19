@@ -26,9 +26,9 @@ Checks: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm flags`, `pnpm contract
 | `docs/` | Setup guide, runbook, database contract |
 | `releases/` | Release notes and security check results |
 
-## Deploying on Vercel
+## Deploying on AWS Amplify (free Basic plan)
 
-Import this repository, Framework Next.js, Root Directory empty, branch `main` for production. Set the two public environment variables separately for Preview (staging Supabase) and Production. Step by step: [docs/admin-setup.md](docs/admin-setup.md) section 7. First Super Admin: `tech/docs/admin-bootstrap.md` in the main repository.
+Hosting is AWS Amplify, app `vaaro-admin`, region ap-south-1, profile `vaaro`. Deploy with `scripts/amplify-deploy.sh [preview|production]`; it builds locally and uploads the build, so no Amplify build minutes are used. Set the two public environment variables with `aws amplifygen3 var upload`. Step by step, rollback and limits: [docs/admin-setup.md](docs/admin-setup.md) section 7 and `tech/docs/features/110-aws-migration/amplify-hosting-runbook.md` in the main repository. First Super Admin: `tech/docs/admin-bootstrap.md` in the main repository.
 
 ## Working rules
 
