@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { hoursLine, listHref, parseList, statusChip, suspendReady, whenIst } from "./format";
+import { hoursLine, listHref, parseList, statusChip, toCsv, whenIst } from "./format";
+import { suspendReady } from "./suspend";
 
 describe("A-033 salons list params", () => {
   it("keeps only known tabs, types and a real cursor", () => {
@@ -50,5 +51,13 @@ describe("A-036 hours line", () => {
     expect(hoursLine([...wk([1, 2, 3, 4, 5, 6], "10:00:00", "20:30:00")])).toBe("Mon to Sat 10:00 AM to 8:30 PM · Sun closed");
     expect(hoursLine([...wk([1, 2, 3, 4, 5], "09:00:00", "22:00:00"), ...wk([6, 0], "09:00:00", "23:00:00")])).toBe("Mon to Fri 9:00 AM to 10:00 PM · Sat and Sun 9:00 AM to 11:00 PM");
     expect(hoursLine([])).toBe("");
+  });
+});
+
+describe("DA-19 (Q65) salon list CSV", () => {
+  it("quotes every cell, doubles quotes and defuses spreadsheet formulas", () => {
+    expect(toCsv(["name", "area"], [["Ravi \"Hair\" Art", "Kalawad Road"], ["=HYPERLINK(\"x\")", null], ["+91 bad", 4.5]])).toBe(
+      "\"name\",\"area\"\r\n\"Ravi \"\"Hair\"\" Art\",\"Kalawad Road\"\r\n\"'=HYPERLINK(\"\"x\"\")\",\"\"\r\n\"'+91 bad\",\"4.5\"\r\n",
+    );
   });
 });

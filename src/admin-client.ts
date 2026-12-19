@@ -181,8 +181,14 @@ export async function rejectReasons(c: AdminClient): Promise<RejectReason[]> {
   return (await call(c.rpc("admin_reject_reasons"))) ?? [];
 }
 /** DA-19: the owner's own number; each call is written to the audit log (fresh code, PR-20). */
-export async function revealOwnerPhone(c: AdminClient, salon: string): Promise<string> {
-  return found(await call(c.rpc("admin_reveal_owner_phone", { p_salon: salon })));
+/** Also on a live salon (Q64); `message` is for "Message owner" (wa.me). Both are logged with their purpose. */
+export async function revealOwnerPhone(c: AdminClient, salon: string, purpose: "show" | "message" = "show"): Promise<string> {
+  return found(await call(c.rpc("admin_reveal_owner_phone", { p_salon: salon, p_purpose: purpose })));
+}
+/** DA-19 (Q65): the salon list for super_admin, never with phone numbers; reason and fresh code required, audited. */
+export type SalonExportRow = Ret<"admin_salons_export">[number];
+export async function salonsExport(c: AdminClient, reason: string): Promise<SalonExportRow[]> {
+  return (await call(c.rpc("admin_salons_export", { p_reason: reason }))) ?? [];
 }
 /** Reviewers' note for one application (staff only); an empty text clears it. */
 export type ReviewNote = { text: string; by_id: string | null; by_name: string | null; at: string };

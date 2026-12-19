@@ -1,4 +1,4 @@
-// Salons (A-033..A-040) helpers. No imports: the suspend dialog uses suspendReady in the browser (TE-06).
+// Salons (A-033..A-040) helpers, server side except toCsv (Export list). suspendReady lives in suspend.ts so the salon page bundle stays small (TE-06).
 import type { SalonTab } from "../admin-client";
 
 const TABS: SalonTab[] = ["all", "live", "flagged", "suspended", "waiting", "needs_fix"];
@@ -54,10 +54,6 @@ export function whenIst(iso: string | null | undefined, now = Date.now(), withTi
   return withTime ? `${day} ${clock.format(t)}` : day;
 }
 
-/** A-038 → A-039: Suspend turns on with a reason, a note and a six-digit authenticator code (PR-20). */
-export function suspendReady(o: { code: string | null; note: string; otp: string }): boolean {
-  return !!o.code && o.note.trim().length > 0 && /^\d{6}$/.test(o.otp.replace(/\s/g, ""));
-}
 
 const DAY = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 const ampm = (t: string) => { const [h = 0, m = 0] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -73,4 +69,13 @@ export function hoursLine(hours: { weekday: number; opens: string; closes: strin
   }
   const name = (days: number[]) => days.length === 1 ? DAY[days[0]!] : days.length === 2 ? `${DAY[days[0]!]} and ${DAY[days[1]!]}` : `${DAY[days[0]!]} to ${DAY[days[days.length - 1]!]}`;
   return runs.map((r) => `${name(r.days)} ${r.text}`).join(" · ");
+}
+
+/** CSV for Excel: every cell quoted; a cell starting with = + - @ gets a leading ' so a spreadsheet never runs it (names are user-entered). */
+export function toCsv(head: string[], rows: (string | number | null | undefined)[][]): string {
+  const cell = (v: string | number | null | undefined) => {
+    const s = v == null ? "" : String(v);
+    return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`;
+  };
+  return [head, ...rows].map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
 }

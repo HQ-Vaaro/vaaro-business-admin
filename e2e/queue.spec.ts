@@ -291,7 +291,7 @@ test("TE-06: first loads stay small (document ≤50 KB, route JS ≤150 KB gzip)
     });
     await page.goto(path, { waitUntil: "networkidle" });
     page.removeAllListeners("response");
-    expect(doc).toBeLessThan(50 * 1024); // server-side RPC payloads are inside this document
+    expect(doc, path).toBeLessThan(50 * 1024); // server-side RPC payloads are inside this document
     expect(js).toBeLessThan(150 * 1024);
   }
 });

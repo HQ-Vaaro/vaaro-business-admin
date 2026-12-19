@@ -57,8 +57,60 @@ test("A-036 / DA-03: a live salon shows the five figures, profile, bookings, rat
   await expect(page.getByRole("region", { name: "Recent ratings" })).toContainText("Easy to book and on time.");
   await expect(page.getByRole("region", { name: "Bookings" })).toContainText("Confirmed");
   await expect(page.getByRole("region", { name: "Profile" })).toContainText("••");
-  await expect(page.getByRole("region", { name: "Profile" }).getByRole("button", { name: /Show/ })).toHaveCount(0); // rule: DA-19 reveal only on the approval page
   await expectNoSeriousA11y(page);
+});
+
+test("DA-19 (Q64): Show and Message owner on a live salon reveal the owner's number, each logged with its purpose", async ({ page, context }) => {
+  const s = await liveSalon(`S${uniq()} Phone`);
+  const me = await signInAs(context, { role: "ops", aal: "aal2" });
+  cleanups.push(me.cleanup);
+  await context.route("https://wa.me/**", (r) => r.fulfill({ contentType: "text/plain", body: "WhatsApp" })); // never leave the machine
+  await page.goto(`/salons/${s.id}`);
+  const profile = page.getByRole("region", { name: "Profile" });
+  const owner = profile.locator(".sd-phone"); // the business number may be the same phone, so look at the owner row only
+  await expect(owner).not.toHaveText(s.ownerPhone);
+  await profile.getByRole("button", { name: "Show the owner's phone number" }).click();
+  await expect(owner).toHaveText(s.ownerPhone);
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Message owner" }).click();
+  const wa = await popup;
+  await wa.waitForURL(/^https:\/\/wa\.me\//);
+  expect(wa.url()).toBe(`https://wa.me/${s.ownerPhone.replace(/\D/g, "")}`);
+  const { db } = service();
+  const log = (await db.from("audit_log").select("actor_role, after").eq("action", "owner_phone_revealed").eq("target_id", s.id).order("id")).data!;
+  expect(log).toEqual([{ actor_role: "ops", after: { purpose: "show" } }, { actor_role: "ops", after: { purpose: "message" } }]);
+});
+
+test("DA-19 (Q65) / PR-20: super_admin exports the salon list with a reason and a code, never with phone numbers; ops cannot", async ({ page, context, browser }) => {
+  const s = await liveSalon(`S${uniq()} Export`);
+  const why = `Monthly pilot review ${uniq()}`;
+  const me = await signInAs(context, { role: "super_admin", aal: "aal2" });
+  cleanups.push(me.cleanup);
+  await page.goto("/salons");
+  await page.getByRole("button", { name: "Export list" }).click();
+  const dlg = page.getByRole("dialog", { name: "Export the salon list" });
+  const go = dlg.getByRole("button", { name: "Download CSV" });
+  await expect(go).toBeDisabled();
+  await dlg.getByLabel("Why do you need this export? (required)").fill(why);
+  await dlg.getByLabel("Authenticator code").fill(totp(me.secret));
+  await expectNoSeriousA11y(page);
+  const dl = page.waitForEvent("download");
+  await go.click();
+  const file = await dl;
+  expect(file.suggestedFilename()).toMatch(/^vaaro-salons-\d{4}-\d{2}-\d{2}\.csv$/);
+  const text = await (await import("node:fs/promises")).readFile((await file.path())!, "utf8");
+  expect(text).toContain(s.name);
+  expect(text).not.toContain(s.ownerPhone.slice(3)); // rule: DA-19 no phone numbers
+  const { db } = service();
+  expect((await db.from("audit_log").select("id").eq("action", "salon_list_exported").eq("reason", why)).data).toHaveLength(1);
+
+  const octx = await browser.newContext();
+  const o = await signInAs(octx, { role: "ops", aal: "aal2" });
+  cleanups.push(async () => { await o.cleanup(); await octx.close(); });
+  const op = await octx.newPage();
+  await op.goto("/salons");
+  await expect(op.getByRole("heading", { level: 1, name: "Salons" })).toBeVisible();
+  await expect(op.getByRole("button", { name: "Export list" })).toHaveCount(0);
 });
 
 test("PR-21 / PR-20 / ADM-15: suspend needs a reason from the list, a note and an authenticator code; the owner is never told why; the public page hides it; reinstate", async ({ page, context }) => {

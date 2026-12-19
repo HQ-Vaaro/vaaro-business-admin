@@ -6,7 +6,8 @@ import { salonsList, type SalonTab } from "../../../src/admin-client";
 import { PAGE_SIZE, typeLabel } from "../../../src/queue/format";
 import { Refresher } from "../../../src/queue/Refresher";
 import { listHref, parseList, statusChip, whenIst, type ListState } from "../../../src/salons/format";
-import { salonsList as t } from "../../../src/strings/salons";
+import { salonsList as t, suspendText as su } from "../../../src/strings/salons";
+import { ExportList } from "../../../src/salons/ExportList";
 import { Icon } from "../../../src/ui/icons";
 import "../../../src/salons/salons.css";
 
@@ -19,7 +20,13 @@ export default async function Salons({ searchParams }: { searchParams: Promise<R
   const base = { ...s, after: null };
   return (
     <div className="stack sl">
-      <div className="ph"><div><h1>{t.title}</h1></div></div>
+      <div className="ph"><div><h1>{t.title}</h1></div>
+        {/* rule: DA-19 (Q65) super_admin only; the database refuses anyone else */}
+        {me.role === "super_admin" && <ExportList icons={{ download: <Icon name="download" size={16} />, x: <Icon name="close" size={16} /> }} x={{
+          open: t.exportOpen, title: t.exportTitle, body: t.exportBody, reason: t.exportReason, code: t.exportCode, codeHint: t.exportCodeHint,
+          wrongCode: su.wrongCode, go: t.exportGo, working: t.exportWorking, cancel: su.cancel, done: t.exportDone, cols: t.exportCols,
+        }} />}
+      </div>
       <div className="sl-bar">
         <nav className="seg" aria-label={t.tabsLabel}>
           {TABS.map((k) => <Link key={k} href={listHref({ ...base, tab: k })} aria-current={s.tab === k ? "page" : undefined}>{t.tabs[k]}</Link>)}

@@ -12,7 +12,7 @@ import { reviewPage as review } from "../../../../src/strings/review";
 import { detail as old } from "../../../../src/strings/salon";
 import { salonDetail as t, suspendText as su } from "../../../../src/strings/salons";
 import { hoursLine, statusChip, whenIst } from "../../../../src/salons/format";
-import { SalonActions, type SuspendDialogText } from "../../../../src/salons/SalonActions";
+import { OwnerContact, SalonActions, type SuspendDialogText } from "../../../../src/salons/SalonActions";
 import { Icon } from "../../../../src/ui/icons";
 import "../../../../src/salons/salons.css";
 
@@ -41,6 +41,7 @@ export default async function SalonPage({ params, searchParams }: { params: Prom
   const img = (p: Detail["photos"][number]) => `${SUPABASE_URL}/storage/v1/object/public/${p.bucket}/${p.thumb_path ?? p.path}`;
   const owner = d.staff.find((m) => m.role === "owner")?.name ?? d.owner.name;
   const susp = s.status === "suspended" ? d.suspension : null;
+  const live = s.status === "live"; // rule: DA-19 (Q64) Show and Message owner on a live salon only
   const i = (name: Parameters<typeof Icon>[0]["name"], size = 16) => <Icon name={name} size={size} />;
 
   return (
@@ -58,8 +59,11 @@ export default async function SalonPage({ params, searchParams }: { params: Prom
             <span className="chip">{typeLabel(s.type)}</span><span className="chip">{s.area}</span></h1>
           <p className="sub">{t.sub(day(d.live_since), owner, s.id)}</p>
         </div>
-        {action && x && <SalonActions salonId={s.id} mode={action} x={x}
-          icons={{ ban: i("ban"), undo: i("undo"), x: i("close"), check: i("check", 13), hourglass: i("hourglass", 13), wa: i("wa") }} />}
+        <div className="sd-acts">
+          {live && <OwnerContact salonId={s.id} label={t.message} icon={i("wa")} />}
+          {action && x && <SalonActions salonId={s.id} mode={action} x={x}
+            icons={{ ban: i("ban"), undo: i("undo"), x: i("close"), check: i("check", 13), hourglass: i("hourglass", 13), wa: i("wa") }} />}
+        </div>
       </div>
 
       {susp && (
@@ -102,8 +106,8 @@ export default async function SalonPage({ params, searchParams }: { params: Prom
               <dt id="team">{t.rows.team}</dt><dd>{d.staff.length ? d.staff.map((m) => (m.role === "owner" ? "Owner" : `${m.name ?? "Staff"}${m.role === "reception" ? " (reception)" : ""}`)).join(", ") : t.none}</dd>
               <dt>{t.rows.auto}</dt><dd>{t.autoAccept(!!d.profile?.auto_accept)}</dd>
               <dt>{t.rows.joins}</dt><dd>{t.joins(d.profile?.app_joins_28d ?? 0)}</dd>
-              {/* rule: DA-03 / DA-19 the full number is shown, logged, only on the approval page; here it stays masked */}
-              <dt>{t.rows.owner}</dt><dd>{d.owner_phone_masked ?? t.none}</dd>
+              {/* rule: DA-03 / DA-19 (Q64) masked; ops and super_admin may show it on a live salon, each view logged by the database */}
+              <dt>{t.rows.owner}</dt><dd>{live && d.owner_phone_masked ? <OwnerContact salonId={s.id} masked={d.owner_phone_masked} x={t.phone} /> : d.owner_phone_masked ?? t.none}</dd>
             </dl>
           </section>
           <section className="pnl" aria-labelledby="media">

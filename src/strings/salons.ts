@@ -26,6 +26,17 @@ export const salonsList = {
   errorTitle: "Salons did not load",
   errorBody: "Check your connection and try again. Nothing was changed.",
   retry: "Try again",
+  // DA-19 (Q65): super_admin only, no phone numbers, reason + fresh code, audited
+  exportOpen: "Export list",
+  exportTitle: "Export the salon list",
+  exportBody: "Every salon with its type, area, status, owner name and rating. Phone numbers are never included. The export and your reason go in the audit log.",
+  exportReason: "Why do you need this export? (required)",
+  exportCode: "Authenticator code",
+  exportCodeHint: "A code at most 15 minutes old.",
+  exportGo: "Download CSV",
+  exportWorking: "Preparing…",
+  exportDone: "Downloaded {n} salons. The export is in the audit log.",
+  exportCols: ["ID", "Salon", "Type", "Area", "Status", "Owner", "Rating", "Ratings", "Live since", "Created"],
 };
 
 const LANG: Record<string, string> = { gu: "Gujarati", en: "English", hi: "Hindi" };
@@ -61,6 +72,8 @@ export const salonDetail = {
     [front ? "shop-front" : null, logo ? "logo" : null, n(photos, "photo")].filter(Boolean).join(", "),
   noMedia: "No photos yet.",
   activity: "Activity", noActivity: "Nothing recorded yet.",
+  phone: { show: "Show", hide: "Hide", showLabel: "Show the owner's phone number", hideLabel: "Hide the owner's phone number", working: "Checking…" },
+  message: "Message owner",
   actions: {
     salon_approved: "Reviewed and approved", salon_rejected: "Sent back to fix", salon_suspended: "Suspended", salon_unsuspended: "Reinstated",
     owner_phone_revealed: "Phone number shown", proof_viewed: "Proof viewed", review_taken_over: "Review taken over",

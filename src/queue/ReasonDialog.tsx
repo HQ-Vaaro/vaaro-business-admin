@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
-import { decide } from "../strings/queue";
+import { decide } from "../strings/dialogs";
 
 export type DialogSpec = {
   title: string; body: string; confirm: string;
